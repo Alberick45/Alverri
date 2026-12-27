@@ -45,3 +45,10 @@
 - Changed: added `SceneBanner` on Today with scene selector (auto/calm/harmattan/rain/snow/autumn/exams), country/date/exam-season inputs, auto-selection by country/date/exam, previewable scenes, and a "Reduced motion" toggle (persists; disables animations). Polished styles/animation consistency across panels.
 - How to test: run app, open Today, switch scenes/country/date/exam and toggle Reduced motion. Confirm animations stop when Reduced motion is on (and OS reduced-motion is respected).
 - Notes: weather API left optional/off by default per prompt.
+
+## Follow-up fixes (post-08)
+- Changed (git/setup): `.gitignore` now also excludes `alverri-prompts.zip` and extracted `alverri-prompts/`; verified `.env`, `backend/data/`, `node_modules/`, prompt zip/folder are ignored. Initialized git and made first commit.
+- Changed (scene animation): cause was `alverri.reducedMotion` persisted in localStorage and/or OS `prefers-reduced-motion` applying the `.reduce-motion`/media rule that disables animations (`animation: none !important`); Harmattan dust was also too subtle (small, low-opacity, tiny drift). Fix: detect OS reduced-motion on initial load, keep reduced-motion working (class + CSS rule), show “Animations paused (reduced motion)” in UI when on, and make Harmattan dust clearly visible (larger/stronger drifting dust streaks). Rain/snow/autumn layers remain animated when reduced motion is off.
+- Changed (library): index progress now includes current file; Library panel groups indexed files by source folder and adds folder/type filters + sort (folder/name/recent). Backend `list_resources()` returns folder/relative path/ext metadata (read-only; no note files modified).
+- How to test: `cd backend; py -m pytest -q`; `cd frontend; npm run build`. Run `.\run-dev.cmd`, open Today and toggle Reduced motion off then switch Snow/Rain/Harmattan (motion visible; Harmattan dust visible). Open Knowledge tree > Notes library: confirm existing `D:\studies` files grouped by folder with folder/type filters and name sort.
+- Left: restart any already-running dev server to pick up backend fixes.

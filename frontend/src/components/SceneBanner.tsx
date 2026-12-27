@@ -7,7 +7,7 @@ const snowFlakes = Array.from({ length: 26 }).map((_, i) => ({
 }));
 const rainDrops = Array.from({ length: 30 }).map((_, i) => ({ key: i, left: (i * 31) % 100, dur: 1.1 + (i % 5) * 0.2, delay: -1 * (i % 10) * 0.2, len: 10 + (i % 5) * 4 }));
 const leaves = Array.from({ length: 14 }).map((_, i) => ({ key: i, left: (i * 29) % 100, dur: 9 + (i % 5) * 2, delay: -1 * (i % 8), drift: 20 + (i % 4) * 15 }));
-const dust = Array.from({ length: 18 }).map((_, i) => ({ key: i, left: (i * 23) % 100, top: 10 + (i % 7) * 10, dur: 12 + (i % 6) * 2, delay: -1 * (i % 9) }));
+const dust = Array.from({ length: 22 }).map((_, i) => ({ key: i, left: (i * 17) % 100, top: 8 + (i % 9) * 9, dur: 8 + (i % 6) * 2, delay: -1 * (i % 10) * 0.8, size: 90 + (i % 5) * 35, opacity: 0.22 + (i % 4) * 0.08 }));
 
 function pickAuto(country: string, dateStr: string, exam: boolean): Exclude<Scene, "auto"> {
   if (exam) return "exams";
@@ -31,7 +31,8 @@ export function SceneBanner() {
   const [country, setCountry] = useState(savedCountry);
   const [exam, setExam] = useState(savedExam);
   const [dateStr, setDateStr] = useState(savedDate);
-  const [reduced, setReduced] = useState(localStorage.getItem("alverri.reducedMotion") === "1");
+  const systemReduced = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const [reduced, setReduced] = useState(localStorage.getItem("alverri.reducedMotion") === "1" || systemReduced);
 
   useEffect(() => { localStorage.setItem("alverri.scene", scene); }, [scene]);
   useEffect(() => { localStorage.setItem("alverri.country", country); }, [country]);
@@ -53,7 +54,7 @@ export function SceneBanner() {
         {active === "snow" && <div className="snow-layer">{snowFlakes.map(f => <span key={f.key} className="snowflake" style={{ "--left": `${f.left}%`, "--size": `${f.size}px`, "--dur": `${f.dur}s`, "--delay": `${f.delay}s`, "--drift": `${f.drift}px`, "--opacity": f.opacity } as CSSProperties} />)}</div>}
         {active === "rain" && <div className="rain-layer">{rainDrops.map(d => <span key={d.key} className="raindrop" style={{ "--left": `${d.left}%`, "--dur": `${d.dur}s`, "--delay": `${d.delay}s`, "--len": `${d.len}px` } as CSSProperties} />)}</div>}
         {active === "autumn" && <div className="leaf-layer">{leaves.map(l => <span key={l.key} className="leaf" style={{ "--left": `${l.left}%`, "--dur": `${l.dur}s`, "--delay": `${l.delay}s`, "--drift": `${l.drift}px` } as CSSProperties} />)}</div>}
-        {active === "harmattan" && <div className="dust-layer">{dust.map(d => <span key={d.key} className="dust" style={{ left: `${d.left}%`, top: `${d.top}%`, animationDuration: `${d.dur}s`, animationDelay: `${d.delay}s` } as CSSProperties} />)}</div>}
+        {active === "harmattan" && <div className="dust-layer">{dust.map(d => <span key={d.key} className="dust" style={{ left: `${d.left}%`, top: `${d.top}%`, width: `${d.size}px`, opacity: d.opacity, animationDuration: `${d.dur}s`, animationDelay: `${d.delay}s` } as CSSProperties} />)}</div>}
         {active === "exams" && <div className="exam-sparkles"><span /><span /><span /></div>}
       </div>
       <div className="scene-copy">
@@ -70,6 +71,7 @@ export function SceneBanner() {
           <label className="scene-control"><span>Date</span><input className="input scene-input" type="date" value={dateStr} onChange={(e) => setDateStr(e.target.value)} /></label>
           <label className="scene-check"><input type="checkbox" checked={exam} onChange={(e) => setExam(e.target.checked)} /> Exam season</label>
           <label className="scene-check"><input type="checkbox" checked={reduced} onChange={(e) => setReduced(e.target.checked)} /> Reduced motion</label>
+          {reduced && <span className="scene-motion-note">Animations paused (reduced motion)</span>}
         </div>
       </div>
     </div>
