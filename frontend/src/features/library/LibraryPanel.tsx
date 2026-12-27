@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useRef, useState } from "react";
 
 type Folder = { id: number; path: string; added_at: string };
 type Resource = { id: number; path_or_url: string; title: string; hash: string; status: string; indexed_at: string; folder_id: number; folder_path?: string; relative_path?: string; ext?: string };
@@ -12,6 +12,8 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
+const TYPE_OPTIONS = ["pdf", "docx", "md", "txt"] as const;
+
 export function LibraryPanel() {
   const [folders, setFolders] = useState<Folder[]>([]);
   const [resources, setResources] = useState<Resource[]>([]);
@@ -19,17 +21,19 @@ export function LibraryPanel() {
   const [path, setPath] = useState("");
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<Hit[]>([]);
-  const [selectedTopic, setSelectedTopic] = useState<string>("");
-  const [selectedResource, setSelectedResource] = useState<string>("");
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
-  const [folderFilter, setFolderFilter] = useState<string>("all");
-  const [typeFilter, setTypeFilter] = useState<string>("all");
-  const [sortBy, setSortBy] = useState<string>("folder");
-  const [openFolders, setOpenFolders] = useState<Record<number, boolean>>({});
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerFolder, setPickerFolder] = useState<number | "all">("all");
+  const [pickerQuery, setPickerQuery] = useState("");
+  const [pickerTypes, setPickerTypes] = useState<string[]>([]);
+  const [pickerSort, setPickerSort] = useState<"name" | "folder">("folder");
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [linkTopicId, setLinkTopicId] = useState<string>("");
+  const searchRef = useRef<HTMLInputElement>(null);
 
   async function refresh() {
     const [f, r, t] = await Promise.all([
@@ -38,11 +42,6 @@ export function LibraryPanel() {
       api<{ topics: Topic[] }>("/api/tree"),
     ]);
     setFolders(f); setResources(r); setTopics(t.topics || []);
-    setOpenFolders((prev) => {
-      const next = { ...prev };
-      for (const folder of f) if (next[folder.id] === undefined) next[folder.id] = true;
-      return next;
-    });
     return f;
   }
 
@@ -82,6 +81,14 @@ export function LibraryPanel() {
     })();
   }, []);
 
+  useEffect(() => {
+    if (!pickerOpen) return;
+    const t = setTimeout(() => searchRef.current?.focus(), 50);
+    function onKey(e: KeyboardEvent) { if (e.key === "Escape") setPickerOpen(false); }
+    window.addEventListener("keydown", onKey);
+    return () => { clearTimeout(t); window.removeEventListener("keydown", onKey); };
+  }, [pickerOpen]);
+
   async function pickFolder() {
     setErr(null); setMsg(null); setPicking(true);
     try {
@@ -90,7 +97,7 @@ export function LibraryPanel() {
         setPath(r.path);
         setMsg("Folder selected. Click Add & index folder to index it (read-only).");
       }
-    } catch (e: any) {
+    } catch {
       setErr("Could not open folder picker. You can still paste the path manually.");
     } finally { setPicking(false); }
   }
@@ -119,36 +126,41 @@ export function LibraryPanel() {
     try { setHits(await api<Hit[]>(`/api/library/search?q=${encodeURIComponent(query)}`)); }
     catch (e: any) { setErr(e.message); }
   }
-  async function link() {
-    if (!selectedTopic || !selectedResource) return;
+  async function linkSelected() {
+    if (!linkTopicId || selectedIds.length === 0) return;
     setErr(null); setMsg(null);
     try {
-      await api("/api/library/links", { method: "POST", body: JSON.stringify({ topic_id: Number(selectedTopic), resource_id: Number(selectedResource) }) });
-      setMsg("Linked file to topic.");
+      for (const resourceId of selectedIds) {
+        await api("/api/library/links", { method: "POST", body: JSON.stringify({ topic_id: Number(linkTopicId), resource_id: resourceId }) });
+      }
+      setMsg(`Linked ${selectedIds.length} file${selectedIds.length === 1 ? "" : "s"} to topic.`);
+      setSelectedIds([]);
     } catch (e: any) { setErr(e.message); }
   }
 
-  const filtered = useMemo(() => {
+  const countByFolder = useMemo(() => {
+    const m = new Map<number, number>();
+    for (const r of resources) m.set(r.folder_id, (m.get(r.folder_id) || 0) + 1);
+    return m;
+  }, [resources]);
+
+  const visibleResources = useMemo(() => {
     let items = [...resources];
-    if (folderFilter !== "all") items = items.filter((r) => String(r.folder_id) === folderFilter);
-    if (typeFilter !== "all") items = items.filter((r) => (r.ext || "").toLowerCase() === typeFilter);
-    if (sortBy === "name") items.sort((a, b) => a.title.localeCompare(b.title));
-    else if (sortBy === "recent") items.sort((a, b) => (b.indexed_at || "").localeCompare(a.indexed_at || ""));
+    if (pickerFolder !== "all") items = items.filter((r) => r.folder_id === pickerFolder);
+    if (pickerTypes.length > 0) items = items.filter((r) => pickerTypes.includes((r.ext || "").toLowerCase()));
+    const q = pickerQuery.trim().toLowerCase();
+    if (q) items = items.filter((r) => (r.title || "").toLowerCase().includes(q) || (r.relative_path || "").toLowerCase().includes(q));
+    if (pickerSort === "name") items.sort((a, b) => a.title.localeCompare(b.title));
     else items.sort((a, b) => (a.folder_path || "").localeCompare(b.folder_path || "") || (a.relative_path || a.title).localeCompare(b.relative_path || b.title));
     return items;
-  }, [resources, folderFilter, typeFilter, sortBy]);
+  }, [resources, pickerFolder, pickerTypes, pickerQuery, pickerSort]);
 
-  const grouped = useMemo(() => {
-    const map = new Map<number, { folder: Folder | undefined; items: Resource[] }>();
-    for (const r of filtered) {
-      const entry = map.get(r.folder_id) || { folder: folders.find((f) => f.id === r.folder_id), items: [] };
-      entry.items.push(r);
-      map.set(r.folder_id, entry);
-    }
-    return Array.from(map.entries()).map(([id, v]) => ({ id, ...v }));
-  }, [filtered, folders]);
-
-  const extOptions = Array.from(new Set(resources.map((r) => (r.ext || "").toLowerCase()).filter(Boolean))).sort();
+  function toggleType(t: string) {
+    setPickerTypes((prev) => prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]);
+  }
+  function toggleSelected(id: number) {
+    setSelectedIds((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
+  }
 
   return (
     <section className="panel reveal d4" style={{ marginTop: 24 }}>
@@ -176,6 +188,7 @@ export function LibraryPanel() {
             </label>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               <button className="btn-primary" type="submit" disabled={busy || !path.trim()}>{busy ? "Working..." : "Add & index folder"}</button>
+              <button className="btn-secondary" type="button" onClick={() => setPickerOpen(true)}>Choose files</button>
             </div>
             <p className="empty-note">Alverri only reads files in folders you add. It never modifies your notes.</p>
           </form>
@@ -186,59 +199,12 @@ export function LibraryPanel() {
               <div className="row" key={f.id}>
                 <div style={{ minWidth: 0 }}>
                   <div className="row-title" style={{ wordBreak: "break-all" }}>{f.path}</div>
-                  <div className="row-sub">Added {new Date(f.added_at).toLocaleString()}</div>
+                  <div className="row-sub">{countByFolder.get(f.id) || 0} files · Added {new Date(f.added_at).toLocaleString()}</div>
                 </div>
-                <button className="btn-ghost" type="button" onClick={() => reindex(f.id)} disabled={busy}>Reindex</button>
-              </div>
-            ))}
-          </div>
-
-          <div className="list-block">
-            <div className="list-title">Indexed files by folder</div>
-            <div className="filter-row">
-              <label className="field"><span>Folder</span>
-                <select className="input" value={folderFilter} onChange={(e) => setFolderFilter(e.target.value)}>
-                  <option value="all">All folders</option>
-                  {folders.map((f) => <option key={f.id} value={String(f.id)}>{f.path}</option>)}
-                </select>
-              </label>
-              <label className="field"><span>Type</span>
-                <select className="input" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
-                  <option value="all">All types</option>
-                  {extOptions.map((x) => <option key={x} value={x}>{x.toUpperCase()}</option>)}
-                </select>
-              </label>
-              <label className="field"><span>Sort</span>
-                <select className="input" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-                  <option value="folder">Folder / name</option>
-                  <option value="name">Name</option>
-                  <option value="recent">Recently indexed</option>
-                </select>
-              </label>
-            </div>
-
-            {grouped.length === 0 ? <p className="empty-note">No indexed files yet.</p> : grouped.map((g) => (
-              <div className="folder-group" key={g.id}>
-                <button type="button" className="folder-group-head" onClick={() => setOpenFolders((p) => ({ ...p, [g.id]: !p[g.id] }))}>
-                  <span className="folder-group-title">{g.folder?.path || "Folder"}</span>
-                  <span className="folder-group-meta">{g.items.length} files {openFolders[g.id] === false ? "▸" : "▾"}</span>
-                </button>
-                {openFolders[g.id] !== false && (
-                  <div className="folder-files">
-                    {g.items.map((r) => (
-                      <div className="file-row" key={r.id}>
-                        <div style={{ minWidth: 0 }}>
-                          <div className="row-title" style={{ wordBreak: "break-word" }}>{r.relative_path || r.title}</div>
-                          <div className="row-sub">{r.title} � {(r.ext || "file").toUpperCase()}</div>
-                        </div>
-                        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                          <a className="btn-ghost" href={`/api/library/resources/${r.id}/open`} target="_blank" rel="noreferrer">Open</a>
-                          <span className="kind-pill kind-school">{(r.ext || "file").toUpperCase()}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                  <button className="btn-ghost" type="button" onClick={() => { setPickerFolder(f.id); setPickerOpen(true); }}>Choose files</button>
+                  <button className="btn-ghost" type="button" onClick={() => reindex(f.id)} disabled={busy}>Reindex</button>
+                </div>
               </div>
             ))}
           </div>
@@ -269,21 +235,87 @@ export function LibraryPanel() {
         </div>
       </div>
 
-      <div className="link-bar">
-        <div className="list-title" style={{ marginBottom: 8 }}>Link a file to a topic</div>
-        <div className="link-row">
-          <select className="input" value={selectedResource} onChange={(e) => setSelectedResource(e.target.value)}>
-            <option value="">Choose a file...</option>
-            {resources.map((r) => <option key={r.id} value={r.id}>{r.relative_path || r.title}</option>)}
-          </select>
-          <select className="input" value={selectedTopic} onChange={(e) => setSelectedTopic(e.target.value)}>
-            <option value="">Choose a topic...</option>
-            {topics.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
-          </select>
-          <button className="btn-secondary" type="button" onClick={link} disabled={!selectedResource || !selectedTopic}>Link</button>
+      {pickerOpen && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Choose files" onMouseDown={(e) => { if (e.target === e.currentTarget) setPickerOpen(false); }}>
+          <div className="modal-panel">
+            <div className="modal-head">
+              <div>
+                <h3 className="panel-title" style={{ marginBottom: 4 }}>Choose files</h3>
+                <p className="panel-sub">Search, filter, select multiple files, then link them to a topic.</p>
+              </div>
+              <button className="btn-ghost" type="button" onClick={() => setPickerOpen(false)}>Close</button>
+            </div>
+
+            <div className="picker-controls">
+              <label className="field picker-search"><span>Search files</span>
+                <input ref={searchRef} className="input" value={pickerQuery} onChange={(e) => setPickerQuery(e.target.value)} placeholder="Type part of a file name..." />
+              </label>
+              <label className="field"><span>Sort</span>
+                <select className="input" value={pickerSort} onChange={(e) => setPickerSort(e.target.value as "name" | "folder")}>
+                  <option value="folder">Folder / name</option>
+                  <option value="name">Name</option>
+                </select>
+              </label>
+            </div>
+
+            <div className="type-chips" aria-label="File type filters">
+              {TYPE_OPTIONS.map((t) => (
+                <button key={t} type="button" className={`type-chip ${pickerTypes.includes(t) ? "active" : ""}`} onClick={() => toggleType(t)} aria-pressed={pickerTypes.includes(t)}>
+                  {t.toUpperCase()}
+                </button>
+              ))}
+              {pickerTypes.length > 0 && <button type="button" className="btn-ghost" onClick={() => setPickerTypes([])}>Clear types</button>}
+            </div>
+
+            <div className="picker-body">
+              <div className="picker-folders" aria-label="Folders">
+                <button type="button" className={`picker-folder ${pickerFolder === "all" ? "active" : ""}`} onClick={() => setPickerFolder("all")}>
+                  <span>All folders</span><span className="picker-count">{resources.length}</span>
+                </button>
+                {folders.map((f) => (
+                  <button key={f.id} type="button" className={`picker-folder ${pickerFolder === f.id ? "active" : ""}`} onClick={() => setPickerFolder(f.id)}>
+                    <span style={{ wordBreak: "break-all", textAlign: "left" }}>{f.path}</span>
+                    <span className="picker-count">{countByFolder.get(f.id) || 0}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="picker-files">
+                <div className="picker-files-head">
+                  <span>{visibleResources.length} files</span>
+                  <span>{selectedIds.length} selected</span>
+                </div>
+                <div className="picker-file-list">
+                  {visibleResources.length === 0 ? <p className="empty-note">No files match this filter.</p> : visibleResources.map((r) => {
+                    const checked = selectedIds.includes(r.id);
+                    return (
+                      <label key={r.id} className={`picker-file ${checked ? "selected" : ""}`}>
+                        <input type="checkbox" checked={checked} onChange={() => toggleSelected(r.id)} />
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div className="picker-file-name">{r.title}</div>
+                          <div className="picker-file-path">{r.relative_path || r.path_or_url}</div>
+                        </div>
+                        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                          <a className="btn-ghost" href={`/api/library/resources/${r.id}/open`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Open</a>
+                          <span className="kind-pill kind-school">{(r.ext || "file").toUpperCase()}</span>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="picker-footer">
+              <select className="input" value={linkTopicId} onChange={(e) => setLinkTopicId(e.target.value)}>
+                <option value="">Choose a topic to link...</option>
+                {topics.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
+              </select>
+              <button className="btn-primary" type="button" onClick={linkSelected} disabled={!linkTopicId || selectedIds.length === 0}>Link selected ({selectedIds.length})</button>
+            </div>
+          </div>
         </div>
-        <p className="empty-note">Linked files become trusted sources for that topic (used in later steps).</p>
-      </div>
+      )}
     </section>
   );
 }
