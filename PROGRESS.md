@@ -58,3 +58,8 @@
 - Changed: removed long indexed-file list from Knowledge tree Notes library page. Folders now show path + file count + `Choose files` + `Reindex`. Added large file-picker modal (~92vw/84vh): left folder column, right file list, search (focus on open), PDF/DOCX/MD/TXT type chips, sort by folder/name, multi-select + “Link selected” to a topic, Esc/click-backdrop closes, keyboard-focusable controls. Fixed broken separator character between file name/type (`·`). No note files modified.
 - How to test: run app, open Knowledge tree > Notes library > `Choose files`, type part of a file name (e.g. “Chapter”) to filter among indexed files, select one/more, choose a topic, click Link selected. Confirm file opens via Open.
 - Verified: `cd backend; py -m pytest -q` (14 passed). `cd frontend; npm run build` passes.
+
+## Latest (file-picker popup fix)
+- Cause (found before fix): the modal was rendered inside the Notes library `<section className="panel reveal d4">`. `.reveal` applies `animation: rise ...` and `@keyframes rise` uses `transform: translateY(...)`; `.panel` also has `will-change: transform`. A transformed/animated ancestor becomes the containing block for `position: fixed` descendants, so the fixed backdrop/panel anchored to that panel and appeared low/off-centre (worse when scrolled).
+- Changed: render modal with `createPortal(..., document.body)`; center with fixed flex backdrop; cap to viewport (`max-height: calc(100dvh - 32px)`), keep header/footer visible, scroll only folder/file lists; lock page scroll while open; Close button is red (`.btn-danger`) top-right; Esc/backdrop close preserved.
+- Verified: `cd backend; py -m pytest -q` (14 passed). `cd frontend; npm run build` passes.

@@ -1,4 +1,5 @@
 ﻿import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 type Folder = { id: number; path: string; added_at: string };
 type Resource = { id: number; path_or_url: string; title: string; hash: string; status: string; indexed_at: string; folder_id: number; folder_path?: string; relative_path?: string; ext?: string };
@@ -84,9 +85,11 @@ export function LibraryPanel() {
   useEffect(() => {
     if (!pickerOpen) return;
     const t = setTimeout(() => searchRef.current?.focus(), 50);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     function onKey(e: KeyboardEvent) { if (e.key === "Escape") setPickerOpen(false); }
     window.addEventListener("keydown", onKey);
-    return () => { clearTimeout(t); window.removeEventListener("keydown", onKey); };
+    return () => { clearTimeout(t); document.body.style.overflow = prevOverflow; window.removeEventListener("keydown", onKey); };
   }, [pickerOpen]);
 
   async function pickFolder() {
@@ -235,7 +238,7 @@ export function LibraryPanel() {
         </div>
       </div>
 
-      {pickerOpen && (
+            {pickerOpen && createPortal(
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Choose files" onMouseDown={(e) => { if (e.target === e.currentTarget) setPickerOpen(false); }}>
           <div className="modal-panel">
             <div className="modal-head">
@@ -243,7 +246,7 @@ export function LibraryPanel() {
                 <h3 className="panel-title" style={{ marginBottom: 4 }}>Choose files</h3>
                 <p className="panel-sub">Search, filter, select multiple files, then link them to a topic.</p>
               </div>
-              <button className="btn-ghost" type="button" onClick={() => setPickerOpen(false)}>Close</button>
+              <button className="btn-danger" type="button" onClick={() => setPickerOpen(false)}>Close</button>
             </div>
 
             <div className="picker-controls">
@@ -314,8 +317,9 @@ export function LibraryPanel() {
               <button className="btn-primary" type="button" onClick={linkSelected} disabled={!linkTopicId || selectedIds.length === 0}>Link selected ({selectedIds.length})</button>
             </div>
           </div>
-        </div>
-      )}
-    </section>
+        </div>,
+        document.body
+      )}    </section>
   );
 }
+
