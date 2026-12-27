@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse
@@ -17,6 +17,15 @@ class FolderCreate(BaseModel):
 class LinkRequest(BaseModel):
     topic_id: int
     resource_id: int
+
+
+class CourseLinkRequest(BaseModel):
+    course_id: int
+    resource_id: int
+
+
+class StatusRequest(BaseModel):
+    status: str
 
 
 @router.get("/folders")
@@ -75,8 +84,8 @@ def index_status(folder_id: int) -> dict:
 
 
 @router.get("/resources")
-def list_resources(folder_id: int | None = None) -> list[dict]:
-    return service.list_resources(folder_id)
+def list_resources(folder_id: int | None = None, include_hidden: bool = False) -> list[dict]:
+    return service.list_resources(folder_id, include_hidden=include_hidden)
 
 
 @router.get("/search")
@@ -113,3 +122,30 @@ def open_resource(resource_id: int):
     media = "application/pdf" if info["suffix"] == ".pdf" else "application/octet-stream"
     return FileResponse(info["path"], media_type=media, filename=info["title"], content_disposition_type="inline")
 
+
+@router.patch("/resources/{resource_id}/status")
+def set_resource_status(resource_id: int, payload: StatusRequest) -> dict:
+    try:
+        return service.set_resource_status(resource_id, payload.status)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/course-links", status_code=201)
+def link_course(payload: CourseLinkRequest) -> dict:
+    try:
+        service.link_resource_to_course(payload.course_id, payload.resource_id)
+        return {"status": "linked"}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.delete("/course-links")
+def unlink_course(course_id: int, resource_id: int) -> dict:
+    service.unlink_resource_from_course(course_id, resource_id)
+    return {"status": "deleted"}
+
+
+@router.get("/courses/{course_id}/resources")
+def course_resources(course_id: int) -> list[dict]:
+    return service.list_course_resources(course_id)

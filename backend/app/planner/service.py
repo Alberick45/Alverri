@@ -118,10 +118,12 @@ def _fetch_inputs():
     with connect() as conn:
         topics = [dict(r) for r in conn.execute(
             """SELECT t.id, t.title, t.kind, t.course_id, c.credits AS course_credits
-               FROM topic t LEFT JOIN course c ON c.id=t.course_id ORDER BY t.title COLLATE NOCASE"""
+               FROM topic t LEFT JOIN course c ON c.id=t.course_id
+               WHERE COALESCE(c.status,'active') NOT IN ('done','archived','deleted')
+               ORDER BY t.title COLLATE NOCASE"""
         ).fetchall()]
         attempts = [dict(r) for r in conn.execute("SELECT id, topic_id, score, seconds, date FROM attempt ORDER BY date, id").fetchall()]
-        courses = [dict(r) for r in conn.execute("SELECT id, title, credits FROM course").fetchall()]
+        courses = [dict(r) for r in conn.execute("SELECT id, title, credits, COALESCE(status,'active') AS status FROM course WHERE COALESCE(status,'active') NOT IN ('done','archived','deleted')").fetchall()]
     credits_by_course = {int(c["id"]): float(c.get("credits") or 0) for c in courses}
     for t in topics:
         if t.get("course_id") is not None and t.get("course_credits") is not None:

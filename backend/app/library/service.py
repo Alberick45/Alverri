@@ -1,11 +1,12 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import hashlib
 import os
 import sqlite3
-from dataclasses import dataclass
+import threading
+import time
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 from ..db import connect
 
@@ -154,9 +155,11 @@ def _upsert_resource(conn: sqlite3.Connection, folder_id: int, path: Path) -> tu
     mtime_ns = stat.st_mtime_ns
     size_bytes = stat.st_size
     existing = conn.execute(
-        "SELECT r.id, r.hash, ri.mtime_ns, ri.size_bytes FROM resource r JOIN resource_index ri ON ri.resource_id = r.id WHERE r.path_or_url = ?",
+        "SELECT r.id, r.hash, r.status, ri.mtime_ns, ri.size_bytes FROM resource r JOIN resource_index ri ON ri.resource_id = r.id WHERE r.path_or_url = ?",
         (norm,),
     ).fetchone()
+    if existing and str(existing["status"] or "active") == "removed":
+        return int(existing["id"]), False
     if existing and int(existing["mtime_ns"]) == mtime_ns and int(existing["size_bytes"]) == size_bytes:
         return int(existing["id"]), False
 
@@ -179,7 +182,7 @@ def _upsert_resource(conn: sqlite3.Connection, folder_id: int, path: Path) -> tu
         conn.execute("DELETE FROM resource_fts WHERE resource_id = ?", (str(resource_id),))
     else:
         cur = conn.execute(
-            "INSERT INTO resource (path_or_url, title, hash) VALUES (?, ?, ?)",
+            "INSERT INTO resource (path_or_url, title, hash, status) VALUES (?, ?, ?, 'active')",
             (norm, path.name, file_hash),
         )
         resource_id = int(cur.lastrowid)
@@ -241,9 +244,9 @@ def index_folder(folder_id: int, progress: dict[str, Any] | None = None) -> dict
                 if scanned % 10 == 0:
                     conn.commit()
 
-        # remove missing files that belonged to this folder
+        # remove missing files that belonged to this folder (only active ones)
         rows = conn.execute(
-            "SELECT r.id, r.path_or_url FROM resource r JOIN resource_index ri ON ri.resource_id = r.id WHERE ri.folder_id = ?",
+            "SELECT r.id, r.path_or_url FROM resource r JOIN resource_index ri ON ri.resource_id = r.id WHERE ri.folder_id = ? AND COALESCE(r.status,'active') != 'removed'",
             (folder_id,),
         ).fetchall()
         removed = 0
@@ -259,9 +262,6 @@ def index_folder(folder_id: int, progress: dict[str, Any] | None = None) -> dict
             progress.update(result)
         return result
 
-
-import threading
-import time
 
 _jobs: dict[int, dict[str, Any]] = {}
 _jobs_lock = threading.Lock()
@@ -305,17 +305,20 @@ def start_index_job(folder_id: int) -> dict[str, Any]:
     return get_index_status(folder_id) or {"folder_id": folder_id, "status": "running"}
 
 
-def list_resources(folder_id: int | None = None) -> list[dict[str, Any]]:
+def list_resources(folder_id: int | None = None, include_hidden: bool = False) -> list[dict[str, Any]]:
     with connect() as conn:
-        base = """SELECT r.id, r.path_or_url, r.title, r.hash, ri.status, ri.indexed_at, ri.folder_id,
+        base = """SELECT r.id, r.path_or_url, r.title, r.hash, COALESCE(r.status,'active') AS status, ri.status AS index_status, ri.indexed_at, ri.folder_id,
                          lf.path AS folder_path
                   FROM resource r
                   JOIN resource_index ri ON ri.resource_id = r.id
                   JOIN library_folder lf ON lf.id = ri.folder_id"""
-        if folder_id is None:
-            rows = conn.execute(base + " ORDER BY lf.path COLLATE NOCASE, r.title COLLATE NOCASE").fetchall()
-        else:
-            rows = conn.execute(base + " WHERE ri.folder_id = ? ORDER BY r.title COLLATE NOCASE", (folder_id,)).fetchall()
+        where = [] if include_hidden else ["COALESCE(r.status,'active') NOT IN ('archived','removed')"]
+        params: list[Any] = []
+        if folder_id is not None:
+            where.append("ri.folder_id = ?")
+            params.append(folder_id)
+        sql = base + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY lf.path COLLATE NOCASE, r.title COLLATE NOCASE"
+        rows = conn.execute(sql, params).fetchall()
         out = []
         for r in rows:
             d = dict(r)
@@ -348,9 +351,10 @@ def unlink_resource_from_topic(topic_id: int, resource_id: int) -> None:
 def list_topic_resources(topic_id: int) -> list[dict[str, Any]]:
     with connect() as conn:
         rows = conn.execute(
-            """SELECT r.id, r.path_or_url, r.title
+            """SELECT r.id, r.path_or_url, r.title, COALESCE(r.status,'active') AS status
                FROM resource r JOIN topic_resource tr ON tr.resource_id = r.id
-               WHERE tr.topic_id = ? ORDER BY r.title COLLATE NOCASE""",
+               WHERE tr.topic_id = ? AND COALESCE(r.status,'active') NOT IN ('removed')
+               ORDER BY r.title COLLATE NOCASE""",
             (topic_id,),
         ).fetchall()
         return [dict(r) for r in rows]
@@ -362,7 +366,7 @@ def get_resource_file(resource_id: int) -> dict[str, Any]:
             """SELECT r.id, r.path_or_url, r.title
                FROM resource r
                JOIN resource_index ri ON ri.resource_id = r.id
-               WHERE r.id = ?""",
+               WHERE r.id = ? AND COALESCE(r.status,'active') != 'removed'""",
             (resource_id,),
         ).fetchone()
         if not row:
@@ -385,7 +389,8 @@ def search(query: str, topic_id: int | None = None, limit: int = 20) -> list[dic
                 """SELECT f.resource_id, f.chunk_id, f.title, f.path_or_url, f.page_or_section,
                           snippet(resource_fts, 0, '[', ']', ' ... ', 14) AS snippet
                    FROM resource_fts f
-                   WHERE resource_fts MATCH ?
+                   JOIN resource r ON r.id = CAST(f.resource_id AS INTEGER)
+                   WHERE resource_fts MATCH ? AND COALESCE(r.status,'active') NOT IN ('archived','removed')
                    ORDER BY rank LIMIT ?""",
                 (fts_q, limit),
             ).fetchall()
@@ -395,9 +400,56 @@ def search(query: str, topic_id: int | None = None, limit: int = 20) -> list[dic
                           snippet(resource_fts, 0, '[', ']', ' ... ', 14) AS snippet
                    FROM resource_fts f
                    JOIN topic_resource tr ON tr.resource_id = CAST(f.resource_id AS INTEGER)
-                   WHERE resource_fts MATCH ? AND tr.topic_id = ?
+                   JOIN resource r ON r.id = CAST(f.resource_id AS INTEGER)
+                   WHERE resource_fts MATCH ? AND tr.topic_id = ? AND COALESCE(r.status,'active') NOT IN ('archived','removed')
                    ORDER BY rank LIMIT ?""",
                 (fts_q, topic_id, limit),
             ).fetchall()
         return [dict(r) for r in rows]
 
+
+def set_resource_status(resource_id: int, status: str) -> dict[str, Any]:
+    allowed = {"active", "done", "archived", "removed"}
+    if status not in allowed:
+        raise ValueError("Invalid status")
+    with connect() as conn:
+        row = conn.execute("SELECT id FROM resource WHERE id=?", (resource_id,)).fetchone()
+        if not row:
+            raise ValueError("Resource not found")
+        conn.execute("UPDATE resource SET status=? WHERE id=?", (status, resource_id))
+        if status == "removed":
+            conn.execute("DELETE FROM resource_chunk WHERE resource_id=?", (resource_id,))
+            conn.execute("DELETE FROM resource_fts WHERE resource_id=?", (str(resource_id),))
+            conn.execute("DELETE FROM topic_resource WHERE resource_id=?", (resource_id,))
+            conn.execute("DELETE FROM course_resource WHERE resource_id=?", (resource_id,))
+        conn.commit()
+        out = conn.execute("SELECT id, path_or_url, title, COALESCE(status,'active') AS status FROM resource WHERE id=?", (resource_id,)).fetchone()
+        return dict(out)
+
+
+def link_resource_to_course(course_id: int, resource_id: int) -> None:
+    with connect() as conn:
+        c = conn.execute("SELECT id FROM course WHERE id=?", (course_id,)).fetchone()
+        r = conn.execute("SELECT id FROM resource WHERE id=? AND COALESCE(status,'active')!='removed'", (resource_id,)).fetchone()
+        if not c or not r:
+            raise ValueError("Course or resource not found")
+        conn.execute("INSERT OR IGNORE INTO course_resource (course_id, resource_id) VALUES (?,?)", (course_id, resource_id))
+        conn.commit()
+
+
+def unlink_resource_from_course(course_id: int, resource_id: int) -> None:
+    with connect() as conn:
+        conn.execute("DELETE FROM course_resource WHERE course_id=? AND resource_id=?", (course_id, resource_id))
+        conn.commit()
+
+
+def list_course_resources(course_id: int) -> list[dict[str, Any]]:
+    with connect() as conn:
+        rows = conn.execute(
+            """SELECT r.id, r.title, r.path_or_url, COALESCE(r.status,'active') AS status
+               FROM resource r JOIN course_resource cr ON cr.resource_id=r.id
+               WHERE cr.course_id=? AND COALESCE(r.status,'active')!='removed'
+               ORDER BY r.title COLLATE NOCASE""",
+            (course_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]

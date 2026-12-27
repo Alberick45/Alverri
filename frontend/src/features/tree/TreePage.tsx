@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import { LibraryPanel } from "../library/LibraryPanel";
 
-type Course = { id: number; title: string; credits: number };
+type Course = { id: number; title: string; credits: number; status?: string };
 type Topic = {
   id: number;
   title: string;
   kind: "school" | "personal" | "research";
   course_id: number | null;
   course_title: string | null;
+  course_status?: string;
   children_ids: number[];
   parent_ids: number[];
 };
@@ -30,6 +31,7 @@ const kindLabel: Record<Topic["kind"], string> = { school: "School", personal: "
 export function TreePage() {
   const [tree, setTree] = useState<Tree>({ topics: [], links: [], roots: [] });
   const [courses, setCourses] = useState<Course[]>([]);
+  const [allCourses, setAllCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -55,9 +57,10 @@ export function TreePage() {
   async function refresh() {
     setLoading(true);
     try {
-      const [t, c] = await Promise.all([api<Tree>("/api/tree"), api<Course[]>("/api/tree/courses")]);
+      const [t, c, ac] = await Promise.all([api<Tree>("/api/tree"), api<Course[]>("/api/tree/courses"), api<Course[]>("/api/tree/courses?include_hidden=true")]);
       setTree(t);
       setCourses(c);
+      setAllCourses(ac);
       setError(null);
     } catch (e: any) {
       setError(e.message || "Could not load tree");
@@ -89,6 +92,11 @@ export function TreePage() {
       await api("/api/tree/links", { method: "POST", body: JSON.stringify({ parent_id: Number(parentId), child_id: Number(childId) }) });
       setNotice("Topics linked."); await refresh();
     } catch (e: any) { setError(e.message); }
+  }
+  async function setCourseStatus(id: number, status: string) {
+    setError(null); setNotice(null);
+    try { await api(`/api/tree/courses/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) }); setNotice(`Course marked ${status}.`); await refresh(); }
+    catch (e: any) { setError(e.message); }
   }
 
   const q = query.trim().toLowerCase();
@@ -218,6 +226,23 @@ export function TreePage() {
               <label className="field"><span>Credits</span><input className="input" type="number" min={0} step={0.5} value={courseCredits} onChange={(e) => setCourseCredits(e.target.value)} /></label>
               <button className="btn-primary" type="submit">Add course</button>
             </form>
+            {allCourses.length > 0 && <div className="list-block" style={{ marginTop: 14 }}>
+              <div className="list-title">Courses</div>
+              {allCourses.map((c) => (
+                <div className="row" key={c.id}>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="row-title">{c.title}</div>
+                    <div className="row-sub">{c.credits} credits · {c.status || "active"}</div>
+                  </div>
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    <button className="btn-ghost" type="button" onClick={() => setCourseStatus(c.id, "active")}>Active</button>
+                    <button className="btn-ghost" type="button" onClick={() => setCourseStatus(c.id, "done")}>Done</button>
+                    <button className="btn-ghost" type="button" onClick={() => setCourseStatus(c.id, "archived")}>Archive</button>
+                    <button className="btn-ghost" type="button" onClick={() => { if (window.confirm("Delete this course from Alverri? This removes only Alverri's record/links. Your files on disk are not deleted.")) setCourseStatus(c.id, "deleted"); }}>Delete</button>
+                  </div>
+                </div>
+              ))}
+            </div>}
           </section>
 
           <section className="panel reveal d2">

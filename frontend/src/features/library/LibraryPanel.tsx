@@ -19,6 +19,10 @@ export function LibraryPanel() {
   const [folders, setFolders] = useState<Folder[]>([]);
   const [resources, setResources] = useState<Resource[]>([]);
   const [topics, setTopics] = useState<Topic[]>([]);
+  const [courses, setCourses] = useState<{id:number;title:string;status?:string}[]>([]);
+  const [linkCourseId, setLinkCourseId] = useState<string>("");
+  const [courseResources, setCourseResources] = useState<any[]>([]);
+  const [statusFilter, setStatusFilter] = useState<string>("active");
   const [path, setPath] = useState("");
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<Hit[]>([]);
@@ -37,12 +41,13 @@ export function LibraryPanel() {
   const searchRef = useRef<HTMLInputElement>(null);
 
   async function refresh() {
-    const [f, r, t] = await Promise.all([
+    const [f, r, t, c] = await Promise.all([
       api<Folder[]>("/api/library/folders"),
-      api<Resource[]>("/api/library/resources"),
+      api<Resource[]>(`/api/library/resources?include_hidden=${statusFilter !== "active"}`),
       api<{ topics: Topic[] }>("/api/tree"),
+      api<{id:number;title:string;status?:string}[]>("/api/tree/courses?include_hidden=true"),
     ]);
-    setFolders(f); setResources(r); setTopics(t.topics || []);
+    setFolders(f); setResources(r); setTopics(t.topics || []); setCourses(c || []);
     return f;
   }
 
@@ -81,6 +86,8 @@ export function LibraryPanel() {
       } catch (e: any) { setErr(e.message); }
     })();
   }, []);
+
+  useEffect(() => { refresh().catch(() => {}); }, [statusFilter]);
 
   useEffect(() => {
     if (!pickerOpen) return;
@@ -129,18 +136,36 @@ export function LibraryPanel() {
     try { setHits(await api<Hit[]>(`/api/library/search?q=${encodeURIComponent(query)}`)); }
     catch (e: any) { setErr(e.message); }
   }
+  async function loadCourseResources(cid: string) {
+    if (!cid) { setCourseResources([]); return; }
+    try { setCourseResources(await api<any[]>(`/api/library/courses/${cid}/resources`)); } catch { setCourseResources([]); }
+  }
   async function linkSelected() {
-    if (!linkTopicId || selectedIds.length === 0) return;
+    if (selectedIds.length === 0) return;
+    if (!linkTopicId && !linkCourseId) { setErr("Choose a topic or a course to link."); return; }
     setErr(null); setMsg(null);
     try {
       for (const resourceId of selectedIds) {
-        await api("/api/library/links", { method: "POST", body: JSON.stringify({ topic_id: Number(linkTopicId), resource_id: resourceId }) });
+        if (linkTopicId) await api("/api/library/links", { method: "POST", body: JSON.stringify({ topic_id: Number(linkTopicId), resource_id: resourceId }) });
+        if (linkCourseId) await api("/api/library/course-links", { method: "POST", body: JSON.stringify({ course_id: Number(linkCourseId), resource_id: resourceId }) });
       }
-      setMsg(`Linked ${selectedIds.length} file${selectedIds.length === 1 ? "" : "s"} to topic.`);
+      setMsg(`Linked ${selectedIds.length} file${selectedIds.length === 1 ? "" : "s"}.`);
       setSelectedIds([]);
+      if (linkCourseId) loadCourseResources(linkCourseId);
     } catch (e: any) { setErr(e.message); }
   }
-
+  async function setResourceStatus(id: number, status: string) {
+    if (status === "removed") {
+      const ok = window.confirm("Remove this file from Alverri? This deletes Alverri's record and links only. The file on your disk will NOT be deleted. Reindex will not bring it back.");
+      if (!ok) return;
+    }
+    setErr(null); setMsg(null);
+    try {
+      await api(`/api/library/resources/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) });
+      setMsg(status === "removed" ? "File removed from Alverri (disk file unchanged)." : `File marked ${status}.`);
+      await refresh(); if (linkCourseId) loadCourseResources(linkCourseId);
+    } catch (e: any) { setErr(e.message); }
+  }
   const countByFolder = useMemo(() => {
     const m = new Map<number, number>();
     for (const r of resources) m.set(r.folder_id, (m.get(r.folder_id) || 0) + 1);
@@ -192,6 +217,10 @@ export function LibraryPanel() {
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               <button className="btn-primary" type="submit" disabled={busy || !path.trim()}>{busy ? "Working..." : "Add & index folder"}</button>
               <button className="btn-secondary" type="button" onClick={() => setPickerOpen(true)}>Choose files</button>
+              <select className="input" style={{maxWidth:220}} value={statusFilter} onChange={(e)=>setStatusFilter(e.target.value)}>
+                <option value="active">Active files</option>
+                <option value="all">Include archived/done</option>
+              </select>
             </div>
             <p className="empty-note">Alverri only reads files in folders you add. It never modifies your notes.</p>
           </form>
@@ -234,6 +263,17 @@ export function LibraryPanel() {
                 <div className="result-snippet">{h.snippet}</div>
               </div>
             ))}
+          </div>
+
+          <div className="list-block">
+            <div className="list-title">Course files</div>
+            <select className="input" value={linkCourseId} onChange={(e)=>{setLinkCourseId(e.target.value); loadCourseResources(e.target.value);}}>
+              <option value="">Choose a course...</option>
+              {courses.map((c)=><option key={c.id} value={c.id}>{c.title} ({c.status || "active"})</option>)}
+            </select>
+            {linkCourseId ? (courseResources.length === 0 ? <p className="empty-note">No files linked to this course yet.</p> : courseResources.map((r:any)=>(
+              <div className="row" key={r.id}><div style={{minWidth:0}}><div className="row-title">{r.title}</div><div className="row-sub">{r.status}</div></div><a className="btn-ghost" href={`/api/library/resources/${r.id}/open`} target="_blank" rel="noreferrer">Open</a></div>
+            ))) : <p className="empty-note">Pick a course to see its linked files.</p>}
           </div>
         </div>
       </div>
@@ -309,17 +349,22 @@ export function LibraryPanel() {
               </div>
             </div>
 
-            <div className="picker-footer">
+            <div className="picker-footer" style={{gap:10, flexWrap:'wrap'}}>
               <select className="input" value={linkTopicId} onChange={(e) => setLinkTopicId(e.target.value)}>
                 <option value="">Choose a topic to link...</option>
                 {topics.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
               </select>
-              <button className="btn-primary" type="button" onClick={linkSelected} disabled={!linkTopicId || selectedIds.length === 0}>Link selected ({selectedIds.length})</button>
+              <select className="input" value={linkCourseId} onChange={(e) => { setLinkCourseId(e.target.value); loadCourseResources(e.target.value); }}>
+                <option value="">Choose a course to link...</option>
+                {courses.map((c) => <option key={c.id} value={c.id}>{c.title} ({c.status || 'active'})</option>)}
+              </select>
+              <button className="btn-primary" type="button" onClick={linkSelected} disabled={(!linkTopicId && !linkCourseId) || selectedIds.length === 0}>Link selected ({selectedIds.length})</button>
             </div>
           </div>
         </div>,
         document.body
-      )}    </section>
+      )}
+    </section>
   );
 }
 

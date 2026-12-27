@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -24,20 +24,32 @@ class LinkCreate(BaseModel):
     child_id: int
 
 
+class StatusUpdate(BaseModel):
+    status: str
+
+
 @router.get("")
 def get_tree() -> dict:
     return service.get_tree()
 
 
 @router.get("/courses")
-def list_courses() -> list[dict]:
-    return service.list_courses()
+def list_courses(include_hidden: bool = False) -> list[dict]:
+    return service.list_courses(include_hidden=include_hidden)
 
 
 @router.post("/courses", status_code=201)
 def create_course(payload: CourseCreate) -> dict:
     try:
         return service.create_course(payload.title, payload.credits)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.patch("/courses/{course_id}/status")
+def set_course_status(course_id: int, payload: StatusUpdate) -> dict:
+    try:
+        return service.set_course_status(course_id, payload.status)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 

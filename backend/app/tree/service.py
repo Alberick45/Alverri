@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import sqlite3
 from typing import Any
@@ -10,9 +10,13 @@ def _row(r: sqlite3.Row | None) -> dict[str, Any] | None:
     return dict(r) if r else None
 
 
-def list_courses() -> list[dict[str, Any]]:
+def list_courses(include_hidden: bool = False) -> list[dict[str, Any]]:
     with connect() as conn:
-        rows = conn.execute("SELECT id, title, credits FROM course ORDER BY title COLLATE NOCASE").fetchall()
+        q = "SELECT id, title, credits, COALESCE(status,'active') AS status FROM course"
+        if not include_hidden:
+            q += " WHERE COALESCE(status,'active') NOT IN ('archived','deleted')"
+        q += " ORDER BY title COLLATE NOCASE"
+        rows = conn.execute(q).fetchall()
         return [dict(r) for r in rows]
 
 
@@ -21,17 +25,31 @@ def create_course(title: str, credits: float = 0) -> dict[str, Any]:
     if not title:
         raise ValueError("Course title is required")
     with connect() as conn:
-        cur = conn.execute("INSERT INTO course (title, credits) VALUES (?, ?)", (title, credits))
+        cur = conn.execute("INSERT INTO course (title, credits, status) VALUES (?, ?, 'active')", (title, credits))
         conn.commit()
-        row = conn.execute("SELECT id, title, credits FROM course WHERE id = ?", (cur.lastrowid,)).fetchone()
+        row = conn.execute("SELECT id, title, credits, COALESCE(status,'active') AS status FROM course WHERE id = ?", (cur.lastrowid,)).fetchone()
         return dict(row)
+
+
+def set_course_status(course_id: int, status: str) -> dict[str, Any]:
+    allowed = {"active", "done", "archived", "deleted"}
+    if status not in allowed:
+        raise ValueError("Invalid status")
+    with connect() as conn:
+        row = conn.execute("SELECT id FROM course WHERE id=?", (course_id,)).fetchone()
+        if not row:
+            raise ValueError("Course not found")
+        conn.execute("UPDATE course SET status=? WHERE id=?", (status, course_id))
+        conn.commit()
+        out = conn.execute("SELECT id, title, credits, COALESCE(status,'active') AS status FROM course WHERE id=?", (course_id,)).fetchone()
+        return dict(out)
 
 
 def list_topics() -> list[dict[str, Any]]:
     with connect() as conn:
         rows = conn.execute(
             """
-            SELECT t.id, t.title, t.kind, t.course_id, c.title AS course_title
+            SELECT t.id, t.title, t.kind, t.course_id, c.title AS course_title, COALESCE(c.status,'active') AS course_status
             FROM topic t LEFT JOIN course c ON c.id = t.course_id
             ORDER BY t.title COLLATE NOCASE
             """
@@ -111,8 +129,10 @@ def unlink_topics(parent_id: int, child_id: int) -> None:
 def get_tree() -> dict[str, Any]:
     with connect() as conn:
         topics = [dict(r) for r in conn.execute(
-            """SELECT t.id, t.title, t.kind, t.course_id, c.title AS course_title
-               FROM topic t LEFT JOIN course c ON c.id = t.course_id ORDER BY t.title COLLATE NOCASE"""
+            """SELECT t.id, t.title, t.kind, t.course_id, c.title AS course_title, COALESCE(c.status,'active') AS course_status
+               FROM topic t LEFT JOIN course c ON c.id = t.course_id
+               WHERE COALESCE(c.status,'active') NOT IN ('archived','deleted')
+               ORDER BY t.title COLLATE NOCASE"""
         ).fetchall()]
         links = [dict(r) for r in conn.execute("SELECT parent_id, child_id FROM topic_link").fetchall()]
 
