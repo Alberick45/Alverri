@@ -238,7 +238,7 @@ export function TreePage() {
                     <button className="btn-ghost" type="button" onClick={() => setCourseStatus(c.id, "active")}>Active</button>
                     <button className="btn-ghost" type="button" onClick={() => setCourseStatus(c.id, "done")}>Done</button>
                     <button className="btn-ghost" type="button" onClick={() => setCourseStatus(c.id, "archived")}>Archive</button>
-                    <button className="btn-ghost" type="button" onClick={() => { if (window.confirm("Delete this course from Alverri? This removes only Alverri's record/links. Your files on disk are not deleted.")) setCourseStatus(c.id, "deleted"); }}>Delete</button>
+                    <button className="btn-danger" type="button" onClick={() => { if (window.confirm("Delete this course from Alverri? This removes only Alverri's record/links. Your files on disk are not deleted.")) setCourseStatus(c.id, "deleted"); }}>Delete</button>
                   </div>
                 </div>
               ))}

@@ -137,6 +137,14 @@ def add_folder(path: str) -> dict[str, Any]:
     if not p.exists() or not p.is_dir():
         raise ValueError("Folder not found")
     with connect() as conn:
+        existing = conn.execute("SELECT id, path FROM library_folder").fetchall()
+        for row in existing:
+            ep = Path(row["path"])
+            if _is_under(p, ep) or _is_under(ep, p):
+                if str(ep.resolve()) == str(p.resolve()):
+                    out = conn.execute("SELECT id, path, added_at FROM library_folder WHERE id=?", (row["id"],)).fetchone()
+                    return dict(out)
+                raise ValueError(f"This folder overlaps with an already added folder: {row['path']}. Remove one or choose a different folder to avoid indexing the same files twice.")
         conn.execute("INSERT OR IGNORE INTO library_folder (path) VALUES (?)", (norm,))
         conn.commit()
         row = conn.execute("SELECT id, path, added_at FROM library_folder WHERE path = ?", (norm,)).fetchone()
@@ -226,7 +234,15 @@ def index_folder(folder_id: int, progress: dict[str, Any] | None = None) -> dict
                 path = Path(dirpath) / name
                 if path.suffix.lower() not in SUPPORTED_EXTS:
                     continue
-                seen_paths.add(str(path.resolve()))
+                norm = str(path.resolve())
+                # avoid double-indexing when overlapping folders exist
+                owner = conn.execute(
+                    "SELECT ri.folder_id FROM resource r JOIN resource_index ri ON ri.resource_id=r.id WHERE r.path_or_url=?",
+                    (norm,),
+                ).fetchone()
+                if owner and int(owner["folder_id"]) != folder_id:
+                    continue
+                seen_paths.add(norm)
                 if progress is not None:
                     progress["current_file"] = name
                     progress["status"] = "running"

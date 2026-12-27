@@ -95,3 +95,40 @@ def test_pick_folder_cancelled(client, monkeypatch):
     r = c.post("/api/library/folders/pick")
     assert r.status_code == 200
     assert r.json() == {"path": None, "cancelled": True}
+
+def test_removed_file_stays_removed_after_reindex_and_disk_unchanged(client, tmp_path):
+    c = client
+    folder = tmp_path / "notes"
+    folder.mkdir()
+    f1 = folder / "keep.md"
+    f1.write_text("Alpha topic appears here.\n", encoding="utf-8")
+    before = snapshot([f1])
+
+    r = c.post("/api/library/folders", json={"path": str(folder)})
+    folder_id = r.json()["id"]
+    c.post(f"/api/library/folders/{folder_id}/index")
+    res = c.get("/api/library/resources").json()
+    rid = [x["id"] for x in res if x["title"] == "keep.md"][0]
+
+    d = c.patch(f"/api/library/resources/{rid}/status", json={"status": "removed"})
+    assert d.status_code == 200
+    assert d.json()["status"] == "removed"
+
+    c.post(f"/api/library/folders/{folder_id}/index")
+    res2 = c.get("/api/library/resources").json()
+    assert all(x["id"] != rid for x in res2)
+    hits = c.get("/api/library/search", params={"q": "Alpha"}).json()
+    assert all(h["resource_id"] != rid for h in hits)
+    assert snapshot([f1]) == before
+
+
+def test_overlapping_folder_rejected(client, tmp_path):
+    c = client
+    root = tmp_path / "notes"
+    child = root / "slides"
+    child.mkdir(parents=True)
+    (child / "a.txt").write_text("hello", encoding="utf-8")
+    assert c.post("/api/library/folders", json={"path": str(root)}).status_code == 201
+    r = c.post("/api/library/folders", json={"path": str(child)})
+    assert r.status_code == 400
+    assert "overlaps" in r.json()["detail"].lower()

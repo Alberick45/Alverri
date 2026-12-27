@@ -1,10 +1,11 @@
-﻿import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 type Folder = { id: number; path: string; added_at: string };
 type Resource = { id: number; path_or_url: string; title: string; hash: string; status: string; indexed_at: string; folder_id: number; folder_path?: string; relative_path?: string; ext?: string };
 type Hit = { resource_id: number; chunk_id: number; title: string; path_or_url: string; page_or_section: string; snippet: string };
 type Topic = { id: number; title: string };
+type Course = { id: number; title: string; status?: string };
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, { headers: { "Content-Type": "application/json", ...(init?.headers || {}) }, ...init });
@@ -19,7 +20,7 @@ export function LibraryPanel() {
   const [folders, setFolders] = useState<Folder[]>([]);
   const [resources, setResources] = useState<Resource[]>([]);
   const [topics, setTopics] = useState<Topic[]>([]);
-  const [courses, setCourses] = useState<{id:number;title:string;status?:string}[]>([]);
+  const [courses, setCourses] = useState<Course[]>([]);
   const [linkCourseId, setLinkCourseId] = useState<string>("");
   const [courseResources, setCourseResources] = useState<any[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>("active");
@@ -45,7 +46,7 @@ export function LibraryPanel() {
       api<Folder[]>("/api/library/folders"),
       api<Resource[]>(`/api/library/resources?include_hidden=${statusFilter !== "active"}`),
       api<{ topics: Topic[] }>("/api/tree"),
-      api<{id:number;title:string;status?:string}[]>("/api/tree/courses?include_hidden=true"),
+      api<Course[]>("/api/tree/courses?include_hidden=true"),
     ]);
     setFolders(f); setResources(r); setTopics(t.topics || []); setCourses(c || []);
     return f;
@@ -131,6 +132,13 @@ export function LibraryPanel() {
       await pollIndex(id);
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
   }
+  async function removeFolder(id: number, folderPath: string) {
+    const ok = window.confirm(`Remove this folder from Alverri?\n\n${folderPath}\n\nThis removes only Alverri's folder record. Your files on disk are NOT deleted.`);
+    if (!ok) return;
+    setErr(null); setMsg(null);
+    try { await api(`/api/library/folders/${id}`, { method: "DELETE" }); setMsg("Folder removed from Alverri (disk files unchanged)."); await refresh(); }
+    catch (e: any) { setErr(e.message); }
+  }
   async function runSearch(e: React.FormEvent) {
     e.preventDefault(); setErr(null); setMsg(null);
     try { setHits(await api<Hit[]>(`/api/library/search?q=${encodeURIComponent(query)}`)); }
@@ -156,13 +164,27 @@ export function LibraryPanel() {
   }
   async function setResourceStatus(id: number, status: string) {
     if (status === "removed") {
-      const ok = window.confirm("Remove this file from Alverri? This deletes Alverri's record and links only. The file on your disk will NOT be deleted. Reindex will not bring it back.");
+      const ok = window.confirm("Delete this file from Alverri? This deletes Alverri's record and links only. The file on your disk will NOT be deleted. Reindex will not bring it back.");
       if (!ok) return;
     }
     setErr(null); setMsg(null);
     try {
       await api(`/api/library/resources/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) });
-      setMsg(status === "removed" ? "File removed from Alverri (disk file unchanged)." : `File marked ${status}.`);
+      setMsg(status === "removed" ? "File deleted from Alverri (disk file unchanged)." : `File marked ${status}.`);
+      await refresh(); if (linkCourseId) loadCourseResources(linkCourseId);
+    } catch (e: any) { setErr(e.message); }
+  }
+  async function bulkStatus(status: string) {
+    if (selectedIds.length === 0) return;
+    if (status === "removed") {
+      const ok = window.confirm(`Delete ${selectedIds.length} selected file(s) from Alverri? This deletes only Alverri records/links. Your disk files will NOT be deleted. Reindex will not bring them back.`);
+      if (!ok) return;
+    }
+    setErr(null); setMsg(null);
+    try {
+      for (const id of selectedIds) await api(`/api/library/resources/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) });
+      setMsg(`${status === "removed" ? "Deleted" : "Updated"} ${selectedIds.length} file(s) in Alverri.`);
+      setSelectedIds([]);
       await refresh(); if (linkCourseId) loadCourseResources(linkCourseId);
     } catch (e: any) { setErr(e.message); }
   }
@@ -183,12 +205,8 @@ export function LibraryPanel() {
     return items;
   }, [resources, pickerFolder, pickerTypes, pickerQuery, pickerSort]);
 
-  function toggleType(t: string) {
-    setPickerTypes((prev) => prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]);
-  }
-  function toggleSelected(id: number) {
-    setSelectedIds((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
-  }
+  function toggleType(t: string) { setPickerTypes((prev) => prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]); }
+  function toggleSelected(id: number) { setSelectedIds((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]); }
 
   return (
     <section className="panel reveal d4" style={{ marginTop: 24 }}>
@@ -236,6 +254,7 @@ export function LibraryPanel() {
                 <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                   <button className="btn-ghost" type="button" onClick={() => { setPickerFolder(f.id); setPickerOpen(true); }}>Choose files</button>
                   <button className="btn-ghost" type="button" onClick={() => reindex(f.id)} disabled={busy}>Reindex</button>
+                  <button className="btn-danger" type="button" onClick={() => removeFolder(f.id, f.path)}>Delete</button>
                 </div>
               </div>
             ))}
@@ -272,19 +291,26 @@ export function LibraryPanel() {
               {courses.map((c)=><option key={c.id} value={c.id}>{c.title} ({c.status || "active"})</option>)}
             </select>
             {linkCourseId ? (courseResources.length === 0 ? <p className="empty-note">No files linked to this course yet.</p> : courseResources.map((r:any)=>(
-              <div className="row" key={r.id}><div style={{minWidth:0}}><div className="row-title">{r.title}</div><div className="row-sub">{r.status}</div></div><a className="btn-ghost" href={`/api/library/resources/${r.id}/open`} target="_blank" rel="noreferrer">Open</a></div>
+              <div className="row" key={r.id}><div style={{minWidth:0}}><div className="row-title">{r.title}</div><div className="row-sub">{r.status}</div></div>
+                <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+                  <a className="btn-ghost" href={`/api/library/resources/${r.id}/open`} target="_blank" rel="noreferrer">Open</a>
+                  <button className="btn-ghost" type="button" onClick={()=>setResourceStatus(r.id,'done')}>Done</button>
+                  <button className="btn-ghost" type="button" onClick={()=>setResourceStatus(r.id,'archived')}>Archive</button>
+                  <button className="btn-danger" type="button" onClick={()=>setResourceStatus(r.id,'removed')}>Delete</button>
+                </div>
+              </div>
             ))) : <p className="empty-note">Pick a course to see its linked files.</p>}
           </div>
         </div>
       </div>
 
-            {pickerOpen && createPortal(
+      {pickerOpen && createPortal(
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Choose files" onMouseDown={(e) => { if (e.target === e.currentTarget) setPickerOpen(false); }}>
           <div className="modal-panel">
             <div className="modal-head">
               <div>
                 <h3 className="panel-title" style={{ marginBottom: 4 }}>Choose files</h3>
-                <p className="panel-sub">Search, filter, select multiple files, then link them to a topic.</p>
+                <p className="panel-sub">Search, filter, select multiple files, link them, or change file status. Disk files are never changed.</p>
               </div>
               <button className="btn-danger" type="button" onClick={() => setPickerOpen(false)}>Close</button>
             </div>
@@ -328,6 +354,11 @@ export function LibraryPanel() {
                   <span>{visibleResources.length} files</span>
                   <span>{selectedIds.length} selected</span>
                 </div>
+                <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:10}}>
+                  <button className="btn-ghost" type="button" disabled={selectedIds.length===0} onClick={()=>bulkStatus('archived')}>Archive selected</button>
+                  <button className="btn-ghost" type="button" disabled={selectedIds.length===0} onClick={()=>bulkStatus('done')}>Done selected</button>
+                  <button className="btn-danger" type="button" disabled={selectedIds.length===0} onClick={()=>bulkStatus('removed')}>Delete selected</button>
+                </div>
                 <div className="picker-file-list">
                   {visibleResources.length === 0 ? <p className="empty-note">No files match this filter.</p> : visibleResources.map((r) => {
                     const checked = selectedIds.includes(r.id);
@@ -335,11 +366,14 @@ export function LibraryPanel() {
                       <label key={r.id} className={`picker-file ${checked ? "selected" : ""}`}>
                         <input type="checkbox" checked={checked} onChange={() => toggleSelected(r.id)} />
                         <div style={{ minWidth: 0, flex: 1 }}>
-                          <div className="picker-file-name">{r.title}</div>
+                          <div className="picker-file-name">{r.title} <span style={{color:'#7a6a57', fontSize:12}}>({r.status || 'active'})</span></div>
                           <div className="picker-file-path">{r.relative_path || r.path_or_url}</div>
                         </div>
-                        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                        <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
                           <a className="btn-ghost" href={`/api/library/resources/${r.id}/open`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Open</a>
+                          <button className="btn-ghost" type="button" onClick={(e)=>{e.preventDefault(); e.stopPropagation(); setResourceStatus(r.id,'done');}}>Done</button>
+                          <button className="btn-ghost" type="button" onClick={(e)=>{e.preventDefault(); e.stopPropagation(); setResourceStatus(r.id,'archived');}}>Archive</button>
+                          <button className="btn-danger" type="button" onClick={(e)=>{e.preventDefault(); e.stopPropagation(); setResourceStatus(r.id,'removed');}}>Delete</button>
                           <span className="kind-pill kind-school">{(r.ext || "file").toUpperCase()}</span>
                         </div>
                       </label>
@@ -367,4 +401,3 @@ export function LibraryPanel() {
     </section>
   );
 }
-
