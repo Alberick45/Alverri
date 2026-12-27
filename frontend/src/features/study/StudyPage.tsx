@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 type Topic = { id: number; title: string; kind: string; course_title: string | null; mastery?: number | null; next_review_date?: string | null };
 type Lesson = { topic_id: number; topic_title: string; level: string; title: string; explanation: string; steps: string[]; sources: string[] };
 type Quiz = { topic_id: number; topic_title: string; level: string; question: string; choices: string[]; answer_index: number; why: string; sources: string[] };
+type LinkedResource = { id: number; title: string; path_or_url: string };
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, { headers: { "Content-Type": "application/json", ...(init?.headers || {}) }, ...init });
@@ -22,6 +23,7 @@ export function StudyPage() {
   const [level, setLevel] = useState("beginner");
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [quiz, setQuiz] = useState<Quiz | null>(null);
+  const [linked, setLinked] = useState<LinkedResource[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
   const [result, setResult] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -30,6 +32,10 @@ export function StudyPage() {
   const [checks, setChecks] = useState<Record<string, boolean>>({});
 
   useEffect(() => { api<Topic[]>("/api/study/topics").then(setTopics).catch((e) => setErr(e.message)); }, []);
+  useEffect(() => {
+    if (!topicId) { setLinked([]); return; }
+    api<LinkedResource[]>(`/api/library/topics/${topicId}/resources`).then(setLinked).catch(() => setLinked([]));
+  }, [topicId]);
 
   async function loadLesson(lvl = level) {
     if (!topicId) return;
@@ -103,6 +109,17 @@ export function StudyPage() {
             </div>
           </div>
 
+          {topicId && (
+            <div className="card" style={{ boxShadow: "none", background: "var(--surface-low)", marginBottom: 16 }}>
+              <div className="list-title" style={{ marginBottom: 8 }}>Linked files for this topic</div>
+              {linked.length === 0 ? <p className="empty-note">No files linked yet. Link files in Knowledge tree &gt; Notes library.</p> : (
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  {linked.map((r) => <a key={r.id} className="btn-ghost" href={`/api/library/resources/${r.id}/open`} target="_blank" rel="noreferrer">Open {r.title}</a>)}
+                </div>
+              )}
+            </div>
+          )}
+
           {lesson ? (
             <div className="card" style={{ boxShadow: "none", background: "var(--surface-low)", marginBottom: 16 }}>
               <div className="card-label">{lesson.level} lesson</div>
@@ -118,6 +135,11 @@ export function StudyPage() {
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   {lesson.sources.map((s, i) => <span key={i} className="parent-chip">{s}</span>)}
                 </div>
+                {linked.length > 0 && (
+                  <div style={{ marginTop: 12, display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {linked.map((r) => <a key={r.id} className="btn-ghost" href={`/api/library/resources/${r.id}/open`} target="_blank" rel="noreferrer">Open: {r.title}</a>)}
+                  </div>
+                )}
               </div>
             </div>
           ) : (

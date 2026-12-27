@@ -356,6 +356,23 @@ def list_topic_resources(topic_id: int) -> list[dict[str, Any]]:
         return [dict(r) for r in rows]
 
 
+def get_resource_file(resource_id: int) -> dict[str, Any]:
+    with connect() as conn:
+        row = conn.execute(
+            """SELECT r.id, r.path_or_url, r.title
+               FROM resource r
+               JOIN resource_index ri ON ri.resource_id = r.id
+               WHERE r.id = ?""",
+            (resource_id,),
+        ).fetchone()
+        if not row:
+            raise ValueError("Resource not found")
+        path = Path(row["path_or_url"]).resolve()
+        if not path.exists() or not path.is_file():
+            raise ValueError("File not found on disk")
+        return {"id": row["id"], "title": row["title"], "path": str(path), "suffix": path.suffix.lower()}
+
+
 def search(query: str, topic_id: int | None = None, limit: int = 20) -> list[dict[str, Any]]:
     q = (query or "").strip()
     if not q:

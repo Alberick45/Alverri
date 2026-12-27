@@ -229,9 +229,12 @@ export function LibraryPanel() {
                       <div className="file-row" key={r.id}>
                         <div style={{ minWidth: 0 }}>
                           <div className="row-title" style={{ wordBreak: "break-word" }}>{r.relative_path || r.title}</div>
-                          <div className="row-sub">{r.title} · {(r.ext || "file").toUpperCase()}</div>
+                          <div className="row-sub">{r.title} � {(r.ext || "file").toUpperCase()}</div>
                         </div>
-                        <span className="kind-pill kind-school">{(r.ext || "file").toUpperCase()}</span>
+                        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                          <a className="btn-ghost" href={`/api/library/resources/${r.id}/open`} target="_blank" rel="noreferrer">Open</a>
+                          <span className="kind-pill kind-school">{(r.ext || "file").toUpperCase()}</span>
+                        </div>
                       </div>
                     ))}
                   </div>

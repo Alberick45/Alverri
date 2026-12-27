@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from . import service
@@ -101,4 +102,14 @@ def unlink(topic_id: int, resource_id: int) -> dict:
 @router.get("/topics/{topic_id}/resources")
 def topic_resources(topic_id: int) -> list[dict]:
     return service.list_topic_resources(topic_id)
+
+
+@router.get("/resources/{resource_id}/open")
+def open_resource(resource_id: int):
+    try:
+        info = service.get_resource_file(resource_id)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    media = "application/pdf" if info["suffix"] == ".pdf" else "application/octet-stream"
+    return FileResponse(info["path"], media_type=media, filename=info["title"], content_disposition_type="inline")
 
