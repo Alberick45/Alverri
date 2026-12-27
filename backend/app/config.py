@@ -1,0 +1,17 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    app_host: str = "127.0.0.1"
+    app_port: int = 8000
+    frontend_origin: str = "http://127.0.0.1:5173"
+    database_url: str = "sqlite:///./data/alverri.db"
+
+    model_config = SettingsConfigDict(
+        env_file=(".env", "../.env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+
+settings = Settings()

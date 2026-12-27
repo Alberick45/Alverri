@@ -1,0 +1,47 @@
+# Progress
+| Step | Status | Notes |
+|---|---|---|
+| 00 inspect | done | Pack merged to root (kept existing AGENTS/START-HERE). Python not on `python` alias but `py` (3.14.3) works; Node v24.13.1; npm 11.8.0; git 2.53.0 (repo not initialized). No app code existed; Stitch mockups + design system used as visual reference. |
+| 01 skeleton | done | Backend (FastAPI, /api/health) + frontend (Vite/React/TS) scaffolded. 4 screens + sidebar + health pill. Tokens/animations based on Stitch design system. One-command dev: `run-dev.cmd` / `py scripts/dev.py`. |
+| 02 data and tree | done | SQLite migrations + tree service/API. Topics support multiple parents; cycle links refused (409). Data persists in `backend/data/alverri.db`. Tree UI can add courses/topics and link parents. |
+| 03 model layer | done | One `generate(task,input)` interface with validated schemas (`lesson`, `quiz_question`, `ping`). Adapters: fake (default), ollama (local), gemini/anthropic (online; config-driven model IDs). `local_only=true` blocks online. Prompts in `backend/app/models/prompts/`. |
+| 04 notes library | done | Read-only folder indexing (PDF/DOCX/MD/TXT) into SQLite + FTS5. Search returns file + page/section + snippet. Reindex skips unchanged files (hash/mtime/size). UI: add folder path, index/reindex, search, link file to topic. |
+| 05 planner | done | Planner builds daily plan from weak/due/new topics + credits; each activity has reason; reshuffle + mark-done endpoints/UI; session minutes respected. |
+| 06 study and quiz | done | Study API: lesson+quiz from model layer with sources, attempt recording, mastery/next-review update. Wrong answer schedules sooner. Study room UI: level/simpler/harder, quiz feedback, writing/design checklist. |
+| 07 brain | done | Explanations saved per topic. Habits detected from signals (pending only; never auto-applied) with confirm/reject; rejected habits not recreated. Export-all JSON endpoint/UI. |
+| 08 seasons and polish | done | Header scene banner with selector (auto/calm/harmattan/rain/snow/autumn/exams), country/date/exam override, local persistence, and Reduced motion toggle (also respects prefers-reduced-motion). |
+
+## Latest (01-skeleton)
+- Changed: merged prompt pack to root (`config/`, `docs/`, `prompts/`, `PROGRESS.md`, `CLAUDE.md`); added `.gitignore`, `.env.example`, `README.md`, `run-dev.cmd`, `scripts/dev.py`; scaffolded `backend/` (FastAPI app, config from env, `/api/health`, module folders) and `frontend/` (Vite+React+TS, router, 4 feature screens, shared layout/icons, design tokens + animated ambient UI, Alverri icon).
+- How to test: `py -m pip install -r backend/requirements.txt` then `cd frontend && npm install`; from root run `.\run-dev.cmd` (or `py scripts/dev.py`). Open http://127.0.0.1:5173 — all 4 screens load and status pill shows "Backend connected" (backend http://127.0.0.1:8000/api/health).
+- Verified: `py -c "from app.main import app; ... /api/health"` => 200 ok; `npm run build` passes.
+- Left: init git + first commit (user decision); start prompt 02 (data & tree) when asked.
+## Latest (02-data-tree)
+- Changed: added `backend/app/db.py` (SQLite path resolve, migrations runner) + `backend/app/migrations/001_init.sql` (all MVP tables incl. `topic_link` many-to-many + checks); added `backend/app/tree/{service,routes}.py` (courses/topics CRUD, link/unlink, cycle detection via ancestor walk, tree read model); wired router + startup migration in `backend/app/main.py`; rebuilt `frontend/src/features/tree/TreePage.tsx` with real tree UI (add course/topic, link parent->child, render multi-parent nodes) + supporting styles.
+- How to test: `cd backend; py -m pytest -q` (passes). Run app (`.\run-dev.cmd`), open Knowledge tree: add "Programming" and "Design" and "UI", link Programming->UI and Design->UI (UI shows under both / "2 parents"); try linking UI->Programming (refused as cycle). Restart app and confirm data remains (`backend/data/alverri.db`).
+- Left: prompt 03 (model layer). Note: resource-folder picker (pointing Alverri at your local notes) comes with prompt 04 (notes library); schema already has `resource` table.
+## Latest (03-model-layer)
+- Changed: added model layer (`backend/app/models/{config,types,service,fake,ollama,online,routes}.py` + prompts) with single `generate(task,input)` returning validated output; provider/model read from `config/models.toml`; `local_only=true` blocks online providers; default `fake` works with no key. Wired `/api/models/status` and `/api/models/generate`. Tree UI upgraded for big trees (search, collapse/expand, focus, multi-parent chips) and added gentle snow/ambient animation + tree grow-in (respects reduced motion).
+- How to test: `cd backend; py -m pytest -q` (5 passed). Run app; Knowledge tree now supports search/collapse for large trees. Confirm model layer: `GET /api/models/status` shows fake/local_only; `POST /api/models/generate` with task `ping` returns provider fake. Set `provider="gemini"` with `local_only=true` => generate returns 403; set `local_only=false` + real model/key to use online.
+- Left: prompt 04 (notes library / resource folders, read-only). Then 05 planner.
+## Latest (04-library)
+- Changed: fixed `run-dev.cmd` to `cd /d "%~dp0"` (works from any cwd). Added library module (`backend/app/library/{service,routes}.py`) + migration `002_library.sql` (folders/resources/chunks/FTS/topic_resource). Indexes PDF/DOCX/MD/TXT read-only; reindexes only changed files (mtime/size/hash); search returns file + page/section + snippet. Added Knowledge Tree "Notes library" panel (add folder path, index/reindex, search, link file to topic).
+- How to test: `cd backend; py -m pytest -q` (6 passed, includes read-only/no-modify proof). Run app, open Knowledge tree, paste a local notes folder path, Add & index, search a term (see file + section/snippet), reindex (skips unchanged). Link a file to a topic.
+- Note: folder is picked by pasting a path (local web app constraint; still read-only, user-chosen). You can point multiple folders.
+- Left: prompt 05 (planner).
+## Latest (05-planner)
+- Changed: added planner module (`backend/app/planner/{config,service,routes}.py`) that computes topic states (new/weak/due via attempts + `config/learner.toml`), builds a plan that fits `minutes_available`, stores activities, supports reshuffle and mark-done. Today page now shows real plan items, reason per activity, minutes control, reshuffle, and mark-done. Also added native "Choose folder" picker for notes library.
+- How to test: `cd backend; py -m pytest -q` (10 passed). Run app, add topics (and optionally attempts later), open Today, set minutes, click Reshuffle, Mark done. Check `/api/planner/today?minutes_available=40`.
+- Left: prompt 06 (study & quiz).
+## Latest (06-study-quiz)
+- Changed: added study/quiz module (`backend/app/quiz/{service,routes}.py`, migration `003_study.sql` topic_progress). Lesson/quiz generation uses model layer and includes sources (linked notes; fallback message when none). Attempts stored and update mastery + next_review_date; wrong/weak answers schedule sooner. Study room UI: topic/level picker, lesson, Simpler/Harder, quick quiz with answer feedback, next review/mastery shown, writing/design checklist.
+- How to test: `cd backend; py -m pytest -q` (12 passed). Run app, add topic (+ optionally link notes), open Study room, make lesson (see Sources), take quiz (wrong answer shows sooner next review), try Simpler/Harder.
+- Left: prompt 07 (brain).
+## Latest (07-brain)
+- Changed: added brain module (`backend/app/brain/{service,routes}.py`) for explanations (per topic), habit detection from attempt signals (pending; no auto-apply even above threshold), confirm/reject status (rejected not recreated), and export-all JSON. Brain UI: save explanation, list explanations, habit confirm/reject, export download.
+- How to test: `cd backend; py -m pytest -q` (14 passed). Run app, go to My brain, save an explanation, do a few quizzes then refresh habits, confirm/reject; rejected stays rejected. Click Export my data.
+- Left: prompt 08 (seasons and polish).
+## Latest (08-seasons-polish)
+- Changed: added `SceneBanner` on Today with scene selector (auto/calm/harmattan/rain/snow/autumn/exams), country/date/exam-season inputs, auto-selection by country/date/exam, previewable scenes, and a "Reduced motion" toggle (persists; disables animations). Polished styles/animation consistency across panels.
+- How to test: run app, open Today, switch scenes/country/date/exam and toggle Reduced motion. Confirm animations stop when Reduced motion is on (and OS reduced-motion is respected).
+- Notes: weather API left optional/off by default per prompt.

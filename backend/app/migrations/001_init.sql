@@ -1,0 +1,68 @@
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS learner (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  stage TEXT NOT NULL DEFAULT '',
+  country TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS course (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  credits REAL NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS topic (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('school', 'personal', 'research')),
+  course_id INTEGER REFERENCES course(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS topic_link (
+  parent_id INTEGER NOT NULL REFERENCES topic(id) ON DELETE CASCADE,
+  child_id INTEGER NOT NULL REFERENCES topic(id) ON DELETE CASCADE,
+  PRIMARY KEY (parent_id, child_id),
+  CHECK (parent_id != child_id)
+);
+
+CREATE TABLE IF NOT EXISTS resource (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  path_or_url TEXT NOT NULL,
+  title TEXT NOT NULL DEFAULT '',
+  hash TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS activity (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  type TEXT NOT NULL,
+  topic_id INTEGER REFERENCES topic(id) ON DELETE SET NULL,
+  minutes INTEGER NOT NULL DEFAULT 0,
+  reason TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'planned',
+  date TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS attempt (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  topic_id INTEGER NOT NULL REFERENCES topic(id) ON DELETE CASCADE,
+  score REAL NOT NULL,
+  seconds INTEGER NOT NULL DEFAULT 0,
+  date TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS explanation (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  topic_id INTEGER NOT NULL REFERENCES topic(id) ON DELETE CASCADE,
+  text TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS habit (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  statement TEXT NOT NULL,
+  signal_count INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'confirmed', 'rejected'))
+);

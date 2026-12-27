@@ -1,0 +1,10 @@
+# Change provider or model here only.
+provider = "fake"        # fake | ollama | anthropic | gemini
+local_only = true        # true blocks online providers
+
+[ollama]
+model = ""               # a model you have pulled
+[anthropic]
+model = ""               # copy the current ID from the provider's docs
+[gemini]
+model = ""

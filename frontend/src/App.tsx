@@ -1,0 +1,20 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+import { Layout } from "./components/Layout";
+import { TodayPage } from "./features/today/TodayPage";
+import { TreePage } from "./features/tree/TreePage";
+import { StudyPage } from "./features/study/StudyPage";
+import { BrainPage } from "./features/brain/BrainPage";
+
+export function App() {
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route path="/" element={<TodayPage />} />
+        <Route path="/tree" element={<TreePage />} />
+        <Route path="/study" element={<StudyPage />} />
+        <Route path="/brain" element={<BrainPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  );
+}
