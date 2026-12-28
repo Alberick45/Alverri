@@ -1,4 +1,4 @@
-export type IconProps = { className?: string };
+﻿export type IconProps = { className?: string };
 
 const base = {
   width: 20,
@@ -46,6 +46,15 @@ export function BrainIcon({ className }: IconProps) {
       <path d="M9 4.5a2.5 2.5 0 0 0-4.3 1.7c0 .4.1.8.3 1.2A2.5 2.5 0 0 0 4 12c0 .8.4 1.6 1 2.1A2.5 2.5 0 0 0 7.5 18H9" />
       <path d="M15 4.5a2.5 2.5 0 0 1 4.3 1.7c0 .4-.1.8-.3 1.2A2.5 2.5 0 0 1 20 12c0 .8-.4 1.6-1 2.1a2.5 2.5 0 0 1-2.5 3.9H15" />
       <path d="M9 4.5v13.5M15 4.5v13.5M9 9h2M13 9h2M9 13h2M13 13h2" />
+    </svg>
+  );
+}
+
+export function LibraryIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className} aria-hidden="true">
+      <path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H20v14H5.5A2.5 2.5 0 0 1 3 15.5z" />
+      <path d="M7 4v14M10.5 8.5h5M10.5 12h4" />
     </svg>
   );
 }

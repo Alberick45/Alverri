@@ -1,6 +1,6 @@
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+﻿import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
-import { BrainIcon, StudyIcon, TodayIcon, TreeIcon } from "./Icons";
+import { BrainIcon, LibraryIcon, StudyIcon, TodayIcon, TreeIcon } from "./Icons";
 import { SnowLayer } from "./SnowLayer";
 
 type Health = "pending" | "ok" | "error";
@@ -8,6 +8,7 @@ type Health = "pending" | "ok" | "error";
 const navItems = [
   { to: "/", label: "Today", icon: TodayIcon, end: true },
   { to: "/tree", label: "Knowledge tree", icon: TreeIcon, end: false },
+  { to: "/library", label: "Library", icon: LibraryIcon, end: false },
   { to: "/study", label: "Study room", icon: StudyIcon, end: false },
   { to: "/brain", label: "My brain", icon: BrainIcon, end: false },
 ];
@@ -41,6 +42,11 @@ export function Layout() {
     if (kind === "note") {
       navigate("/brain");
       setTimeout(() => window.dispatchEvent(new CustomEvent("alverri:add", { detail: { kind } })), 120);
+      return;
+    }
+    if (kind === "file") {
+      navigate("/library");
+      setTimeout(() => window.dispatchEvent(new CustomEvent("alverri:open-file-picker")), 160);
       return;
     }
     if (location.pathname !== "/tree") navigate("/tree");

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 type Topic = { id: number; title: string; kind: string; course_title: string | null; mastery?: number | null; next_review_date?: string | null };
 type Lesson = { topic_id: number; topic_title: string; level: string; title: string; explanation: string; steps: string[]; sources: string[] };
@@ -18,6 +19,7 @@ const checklistByKind: Record<string, string[]> = {
 };
 
 export function StudyPage() {
+  const [params] = useSearchParams();
   const [topics, setTopics] = useState<Topic[]>([]);
   const [topicId, setTopicId] = useState<number | "">("");
   const [level, setLevel] = useState("beginner");
@@ -31,7 +33,7 @@ export function StudyPage() {
   const [practiceKind, setPracticeKind] = useState<"writing" | "design">("writing");
   const [checks, setChecks] = useState<Record<string, boolean>>({});
 
-  useEffect(() => { api<Topic[]>("/api/study/topics").then(setTopics).catch((e) => setErr(e.message)); }, []);
+  useEffect(() => { api<Topic[]>("/api/study/topics").then((ts) => { setTopics(ts); const q = params.get("topicId"); if (q && ts.some((t) => String(t.id) === q)) setTopicId(Number(q)); }).catch((e) => setErr(e.message)); }, []);
   useEffect(() => {
     if (!topicId) { setLinked([]); return; }
     api<LinkedResource[]>(`/api/library/topics/${topicId}/resources`).then(setLinked).catch(() => setLinked([]));
@@ -112,7 +114,7 @@ export function StudyPage() {
           {topicId && (
             <div className="card" style={{ boxShadow: "none", background: "var(--surface-low)", marginBottom: 16 }}>
               <div className="list-title" style={{ marginBottom: 8 }}>Linked files for this topic</div>
-              {linked.length === 0 ? <p className="empty-note">No files linked yet. Link files in Knowledge tree &gt; Notes library.</p> : (
+              {linked.length === 0 ? <p className="empty-note">No files linked yet. Link files in Library.</p> : (
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   {linked.map((r) => <a key={r.id} className="btn-ghost" href={`/api/library/resources/${r.id}/open`} target="_blank" rel="noreferrer">Open {r.title}</a>)}
                 </div>
@@ -120,77 +122,56 @@ export function StudyPage() {
             </div>
           )}
 
-          {lesson ? (
-            <div className="card" style={{ boxShadow: "none", background: "var(--surface-low)", marginBottom: 16 }}>
-              <div className="card-label">{lesson.level} lesson</div>
-              <h4 className="card-title" style={{ fontSize: 20 }}>{lesson.title}</h4>
+          {!lesson ? <p className="empty-note">Pick a topic and press <strong>Make lesson</strong>.</p> : (
+            <div>
+              <div className="hero-kicker" style={{ color: "var(--primary)" }}>{lesson.level} - {lesson.topic_title}</div>
+              <h2 className="card-title" style={{ fontSize: 26, marginBottom: 12 }}>{lesson.title}</h2>
               <p className="card-body" style={{ marginBottom: 14 }}>{lesson.explanation}</p>
-              <div className="row-list">
-                {lesson.steps.map((s, i) => (
-                  <div className="row" key={i}><div><div className="row-title">Step {i + 1}</div><div className="row-sub">{s}</div></div></div>
-                ))}
+              <div className="list-title" style={{ marginBottom: 8 }}>Steps</div>
+              <ul style={{ margin: 0, paddingLeft: 18, color: "var(--ink-muted)", lineHeight: 1.8 }}>
+                {lesson.steps.map((s, i) => <li key={i}>{s}</li>)}
+              </ul>
+              <div className="list-title" style={{ marginTop: 14, marginBottom: 8 }}>Sources</div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {lesson.sources.map((s, i) => <span key={i} className="parent-chip" style={{ background: "#fff" }}>{s}</span>)}
               </div>
-              <div style={{ marginTop: 14 }}>
-                <div className="list-title" style={{ marginBottom: 8 }}>Sources</div>
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  {lesson.sources.map((s, i) => <span key={i} className="parent-chip">{s}</span>)}
-                </div>
-                {linked.length > 0 && (
-                  <div style={{ marginTop: 12, display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    {linked.map((r) => <a key={r.id} className="btn-ghost" href={`/api/library/resources/${r.id}/open`} target="_blank" rel="noreferrer">Open: {r.title}</a>)}
-                  </div>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="card" style={{ boxShadow: "none", background: "var(--surface-low)" }}>
-              <div className="card-label">No lesson yet</div>
-              <h4 className="card-title" style={{ fontSize: 20 }}>Pick a topic to begin</h4>
-              <p className="card-body">Alverri will make a short lesson from your linked notes. Every lesson shows its sources.</p>
             </div>
           )}
         </section>
 
         <div className="stack">
           <section className="panel reveal d2">
-            <div className="panel-header"><div><h3 className="panel-title">Quick check</h3><p className="panel-sub">A gentle way to see what stuck.</p></div></div>
-            {quiz ? (
-              <>
-                <p style={{ fontSize: 15, fontWeight: 600, marginBottom: 14, lineHeight: 1.6 }}>{quiz.question}</p>
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  {quiz.choices.map((opt, i) => {
+            <div className="panel-header"><div><h3 className="panel-title">Quick check</h3><p className="panel-sub">A small question to see what stuck.</p></div><span className="tag recall">Recall</span></div>
+            {!quiz ? <p className="empty-note">Load a quiz for the selected topic.</p> : (
+              <div>
+                <p className="row-title" style={{ marginBottom: 12 }}>{quiz.question}</p>
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  {quiz.choices.map((c, i) => {
                     const picked = selected === i;
                     const correct = quiz.answer_index === i;
                     const show = selected !== null;
-                    return (
-                      <button key={i} type="button" className="input" style={{ textAlign: "left", cursor: "pointer", background: show && correct ? "#ECFDF5" : picked ? "#F7F5FF" : "#fff", borderColor: show && correct ? "#86EFAC" : picked ? "rgba(67,56,202,0.35)" : undefined }} onClick={() => answer(i)} disabled={selected !== null}>
-                        {opt}
-                      </button>
-                    );
+                    return <button key={i} type="button" className="input" style={{ textAlign: "left", cursor: "pointer", borderColor: show && correct ? "#86EFAC" : show && picked ? "#FCA5A5" : undefined, background: show && correct ? "#F0FDF4" : show && picked ? "#FEF2F2" : undefined }} onClick={() => answer(i)} disabled={selected !== null}>{c}</button>;
                   })}
                 </div>
-                {result && <p className="empty-note" style={{ marginTop: 14 }}><strong>Result:</strong> {result}</p>}
-                {selected !== null && <p className="empty-note"><strong>Why:</strong> {quiz.why}</p>}
-                <div style={{ marginTop: 12, display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  {quiz.sources.map((s, i) => <span key={i} className="parent-chip">{s}</span>)}
-                </div>
-              </>
-            ) : (
-              <p className="empty-note">Load a quick quiz for the selected topic. A wrong answer brings the topic back sooner.</p>
+                {result && <div className="banner banner-ok" style={{ marginTop: 12, marginBottom: 0 }}>{result} <div style={{ marginTop: 6, fontSize: 13 }}>{quiz.why}</div></div>}
+              </div>
             )}
           </section>
 
           <section className="panel reveal d3">
-            <div className="panel-header"><div><h3 className="panel-title">Practice</h3><p className="panel-sub">Writing or design practice with a checklist.</p></div></div>
-            <div style={{ display: "flex", gap: 10, marginBottom: 14, flexWrap: "wrap" }}>
-              <button className={`btn-ghost ${practiceKind === "writing" ? "active" : ""}`} type="button" onClick={() => setPracticeKind("writing")}>Writing</button>
-              <button className={`btn-ghost ${practiceKind === "design" ? "active" : ""}`} type="button" onClick={() => setPracticeKind("design")}>Design</button>
+            <div className="panel-header"><div><h3 className="panel-title">Practice</h3><p className="panel-sub">A quick checklist for real work.</p></div><span className="tag practice">Try</span></div>
+            <div className="field" style={{ marginBottom: 10 }}>
+              <span>Practice type</span>
+              <select className="input" value={practiceKind} onChange={(e) => { setPracticeKind(e.target.value as any); setChecks({}); }}>
+                <option value="writing">Writing</option>
+                <option value="design">Design</option>
+              </select>
             </div>
-            <div className="row-list">
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {checklist.map((item) => (
-                <label className="row" key={item} style={{ cursor: "pointer" }}>
-                  <div><div className="row-title">{item}</div></div>
+                <label key={item} style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 14, color: "var(--ink-muted)" }}>
                   <input type="checkbox" checked={!!checks[item]} onChange={(e) => setChecks((p) => ({ ...p, [item]: e.target.checked }))} />
+                  <span>{item}</span>
                 </label>
               ))}
             </div>
