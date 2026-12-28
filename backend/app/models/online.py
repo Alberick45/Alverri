@@ -27,39 +27,31 @@ class GeminiAdapter:
             return PingOutput(ok=True, provider=self.name, echo=text.strip() or inp.message).model_dump()
         if task == "lesson":
             inp = LessonInput.model_validate(payload)
-            data = self._call_json(self._lesson_prompt(inp))
-            return LessonOutput.model_validate(data).model_dump()
+            return LessonOutput.model_validate(self._call_json(self._lesson_prompt(inp))).model_dump()
         if task == "quiz_question":
             inp = QuizQuestionInput.model_validate(payload)
-            data = self._call_json(self._quiz_prompt(inp))
-            return QuizQuestionOutput.model_validate(data).model_dump()
+            return QuizQuestionOutput.model_validate(self._call_json(self._quiz_prompt(inp))).model_dump()
+        if task == "import_extract":
+            data = self._call_json(str(payload.get("text") or ""))
+            if isinstance(data, list):
+                data = {"topics": data}
+            return data
         raise ValueError(f"Unsupported task: {task}")
 
     def _endpoint(self) -> str:
-        # REST shape per Google AI Gemini API docs (generateContent). Model ID is config-driven.
         return f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
 
     def _call_text(self, prompt: str) -> str:
-        body = {"contents": [{"parts": [{"text": prompt}]}]}
-        data = self._post(body)
+        data = self._post({"contents": [{"parts": [{"text": prompt}]}]})
         return self._extract_text(data)
 
     def _call_json(self, prompt: str) -> dict[str, Any]:
-        body = {
-            "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"responseMimeType": "application/json"},
-        }
-        data = self._post(body)
+        data = self._post({"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"responseMimeType": "application/json"}})
         return json.loads(self._extract_text(data))
 
     def _post(self, body: dict[str, Any]) -> dict[str, Any]:
-        req = urllib.request.Request(
-            self._endpoint(),
-            data=json.dumps(body).encode("utf-8"),
-            headers={"Content-Type": "application/json", "x-goog-api-key": self.api_key},
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=90) as resp:
+        req = urllib.request.Request(self._endpoint(), data=json.dumps(body).encode("utf-8"), headers={"Content-Type": "application/json", "x-goog-api-key": self.api_key}, method="POST")
+        with urllib.request.urlopen(req, timeout=120) as resp:
             return json.loads(resp.read().decode("utf-8"))
 
     def _extract_text(self, data: dict[str, Any]) -> str:
@@ -73,12 +65,10 @@ class GeminiAdapter:
         return text
 
     def _lesson_prompt(self, inp: LessonInput) -> str:
-        from .prompts import LESSON_PROMPT
-        return f"{LESSON_PROMPT}\n\nTopic: {inp.topic}\nLevel: {inp.level}\nNotes/sources: {inp.notes}\nReturn JSON with keys: title, explanation, steps, sources."
+        return f"Create a short lesson.\nTopic: {inp.topic}\nLevel: {inp.level}\nNotes/sources: {inp.notes}\nReturn JSON with keys: title, explanation, steps, sources."
 
     def _quiz_prompt(self, inp: QuizQuestionInput) -> str:
-        from .prompts import QUIZ_PROMPT
-        return f"{QUIZ_PROMPT}\n\nTopic: {inp.topic}\nLevel: {inp.level}\nNotes/sources: {inp.notes}\nReturn JSON with keys: question, choices, answer_index, why, sources."
+        return f"Create one multiple-choice question.\nTopic: {inp.topic}\nLevel: {inp.level}\nNotes/sources: {inp.notes}\nReturn JSON with keys: question, choices, answer_index, why, sources."
 
 
 class AnthropicAdapter:
@@ -104,21 +94,22 @@ class AnthropicAdapter:
         if task == "quiz_question":
             inp = QuizQuestionInput.model_validate(payload)
             return QuizQuestionOutput.model_validate(self._call_json(self._quiz_prompt(inp))).model_dump()
+        if task == "import_extract":
+            data = self._call_json(str(payload.get("text") or ""))
+            if isinstance(data, list):
+                data = {"topics": data}
+            return data
         raise ValueError(f"Unsupported task: {task}")
 
     def _call(self, prompt: str) -> str:
-        body = {"model": self.model, "max_tokens": 800, "messages": [{"role": "user", "content": prompt}]}
+        body = {"model": self.model, "max_tokens": 1200, "messages": [{"role": "user", "content": prompt}]}
         req = urllib.request.Request(
             "https://api.anthropic.com/v1/messages",
             data=json.dumps(body).encode("utf-8"),
-            headers={
-                "Content-Type": "application/json",
-                "x-api-key": self.api_key,
-                "anthropic-version": "2023-06-01",
-            },
+            headers={"Content-Type": "application/json", "x-api-key": self.api_key, "anthropic-version": "2023-06-01"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=90) as resp:
+        with urllib.request.urlopen(req, timeout=120) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         parts = data.get("content") or []
         text = "".join(p.get("text", "") for p in parts if isinstance(p, dict) and p.get("type") == "text")
@@ -128,7 +119,6 @@ class AnthropicAdapter:
 
     def _call_json(self, prompt: str) -> dict[str, Any]:
         text = self._call(prompt + "\nReturn only JSON.")
-        # tolerate fenced output
         s = text.strip()
         if s.startswith("```"):
             s = s.strip("`")
@@ -137,9 +127,7 @@ class AnthropicAdapter:
         return json.loads(s)
 
     def _lesson_prompt(self, inp: LessonInput) -> str:
-        from .prompts import LESSON_PROMPT
-        return f"{LESSON_PROMPT}\n\nTopic: {inp.topic}\nLevel: {inp.level}\nNotes/sources: {inp.notes}\nReturn JSON with keys: title, explanation, steps, sources."
+        return f"Create a short lesson.\nTopic: {inp.topic}\nLevel: {inp.level}\nNotes/sources: {inp.notes}\nReturn JSON with keys: title, explanation, steps, sources."
 
     def _quiz_prompt(self, inp: QuizQuestionInput) -> str:
-        from .prompts import QUIZ_PROMPT
-        return f"{QUIZ_PROMPT}\n\nTopic: {inp.topic}\nLevel: {inp.level}\nNotes/sources: {inp.notes}\nReturn JSON with keys: question, choices, answer_index, why, sources."
+        return f"Create one multiple-choice question.\nTopic: {inp.topic}\nLevel: {inp.level}\nNotes/sources: {inp.notes}\nReturn JSON with keys: question, choices, answer_index, why, sources."

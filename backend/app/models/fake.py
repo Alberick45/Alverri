@@ -1,8 +1,8 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from typing import Any
 
-from .types import LessonInput, LessonOutput, PingInput, PingOutput, QuizQuestionInput, QuizQuestionOutput
+from .types import LessonInput, LessonOutput, PingInput, PingOutput, QuizQuestionInput, QuizQuestionOutput, ImportExtractOutput, ImportExtractInput
 
 
 class FakeAdapter:
@@ -41,4 +41,8 @@ class FakeAdapter:
                 why="Spaced recall strengthens memory more than a single reread.",
                 sources=sources,
             ).model_dump()
+        if task == "import_extract":
+            ImportExtractInput.model_validate(payload)
+            # Real raw-conversation extraction needs a configured model.
+            return ImportExtractOutput(topics=[]).model_dump()
         raise ValueError(f"Unsupported task: {task}")

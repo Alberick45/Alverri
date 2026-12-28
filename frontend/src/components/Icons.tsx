@@ -58,3 +58,13 @@ export function LibraryIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+export function ImportIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className} aria-hidden="true">
+      <path d="M12 3v12" />
+      <path d="m7 11 5 5 5-5" />
+      <path d="M5 19h14" />
+    </svg>
+  );
+}

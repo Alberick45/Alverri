@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from typing import Any, Literal
 from pydantic import BaseModel, Field
@@ -41,10 +41,19 @@ class PingOutput(BaseModel):
     echo: str
 
 
+class ImportExtractInput(BaseModel):
+    text: str = Field(min_length=1)
+
+
+class ImportExtractOutput(BaseModel):
+    topics: list[dict[str, Any]] = Field(default_factory=list)
+
+
 TASK_SCHEMAS: dict[str, dict[str, Any]] = {
     "lesson": {"input": LessonInput, "output": LessonOutput},
     "quiz_question": {"input": QuizQuestionInput, "output": QuizQuestionOutput},
     "ping": {"input": PingInput, "output": PingOutput},
+    "import_extract": {"input": ImportExtractInput, "output": ImportExtractOutput},
 }
 
-TaskName = Literal["lesson", "quiz_question", "ping"]
+TaskName = Literal["lesson", "quiz_question", "ping", "import_extract"]

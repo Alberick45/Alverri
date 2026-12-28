@@ -1,6 +1,6 @@
 ﻿import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
-import { BrainIcon, LibraryIcon, StudyIcon, TodayIcon, TreeIcon } from "./Icons";
+import { BrainIcon, ImportIcon, LibraryIcon, StudyIcon, TodayIcon, TreeIcon } from "./Icons";
 import { SnowLayer } from "./SnowLayer";
 
 type Health = "pending" | "ok" | "error";
@@ -9,6 +9,7 @@ const navItems = [
   { to: "/", label: "Today", icon: TodayIcon, end: true },
   { to: "/tree", label: "Knowledge tree", icon: TreeIcon, end: false },
   { to: "/library", label: "Library", icon: LibraryIcon, end: false },
+  { to: "/import", label: "Import conversations", icon: ImportIcon, end: false },
   { to: "/study", label: "Study room", icon: StudyIcon, end: false },
   { to: "/brain", label: "My brain", icon: BrainIcon, end: false },
 ];
