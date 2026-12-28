@@ -25,6 +25,14 @@ export function BrainPage() {
     setTopics(t.topics || []); setExplanations(e); setHabits(h);
   }
   useEffect(() => { refresh().catch((e) => setErr(e.message)); }, []);
+  useEffect(() => {
+    function onAdd(e: Event) {
+      const detail = (e as CustomEvent).detail as { kind?: string } | undefined;
+      if (detail?.kind === "note") { setTimeout(() => document.getElementById("brain-note-input")?.focus(), 50); }
+    }
+    window.addEventListener("alverri:add", onAdd as EventListener);
+    return () => window.removeEventListener("alverri:add", onAdd as EventListener);
+  }, []);
 
   async function saveExplanation(e: React.FormEvent) {
     e.preventDefault(); setErr(null); setMsg(null);

@@ -1,5 +1,5 @@
-import { NavLink, Outlet } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
 import { BrainIcon, StudyIcon, TodayIcon, TreeIcon } from "./Icons";
 import { SnowLayer } from "./SnowLayer";
 
@@ -14,6 +14,10 @@ const navItems = [
 
 export function Layout() {
   const [health, setHealth] = useState<Health>("pending");
+  const [addOpen, setAddOpen] = useState(false);
+  const addRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     let alive = true;
@@ -23,6 +27,25 @@ export function Layout() {
       .catch(() => { if (alive) setHealth("error"); });
     return () => { alive = false; };
   }, []);
+
+  useEffect(() => {
+    function onDoc(e: MouseEvent) { if (addRef.current && !addRef.current.contains(e.target as Node)) setAddOpen(false); }
+    function onKey(e: KeyboardEvent) { if (e.key === "Escape") setAddOpen(false); }
+    document.addEventListener("mousedown", onDoc);
+    window.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("mousedown", onDoc); window.removeEventListener("keydown", onKey); };
+  }, []);
+
+  function triggerAdd(kind: "topic" | "link" | "file" | "note") {
+    setAddOpen(false);
+    if (kind === "note") {
+      navigate("/brain");
+      setTimeout(() => window.dispatchEvent(new CustomEvent("alverri:add", { detail: { kind } })), 120);
+      return;
+    }
+    if (location.pathname !== "/tree") navigate("/tree");
+    setTimeout(() => window.dispatchEvent(new CustomEvent("alverri:add", { detail: { kind } })), location.pathname !== "/tree" ? 180 : 0);
+  }
 
   const statusLabel =
     health === "ok" ? "Backend connected" : health === "error" ? "Backend offline" : "Connecting...";
@@ -74,9 +97,22 @@ export function Layout() {
           <div className="topbar-left">
             <span className="topbar-greeting">A calm place to learn</span>
           </div>
-          <div className="pill" role="status" aria-live="polite" title="Frontend to backend health check">
-            <span className={"status-dot " + (health === "ok" ? "ok" : health === "error" ? "err" : "pending")} />
-            <span>{statusLabel}</span>
+          <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+            <div className="add-menu-wrap" ref={addRef}>
+              <button className="btn-primary add-menu-btn" type="button" aria-haspopup="menu" aria-expanded={addOpen} onClick={() => setAddOpen((v) => !v)}>+ Add</button>
+              {addOpen && (
+                <div className="add-menu" role="menu" aria-label="Add">
+                  <button role="menuitem" type="button" className="add-menu-item" onClick={() => triggerAdd("topic")}>Topic</button>
+                  <button role="menuitem" type="button" className="add-menu-item" onClick={() => triggerAdd("link")}>Link</button>
+                  <button role="menuitem" type="button" className="add-menu-item" onClick={() => triggerAdd("file")}>File</button>
+                  <button role="menuitem" type="button" className="add-menu-item" onClick={() => triggerAdd("note")}>Note</button>
+                </div>
+              )}
+            </div>
+            <div className="pill" role="status" aria-live="polite" title="Frontend to backend health check">
+              <span className={"status-dot " + (health === "ok" ? "ok" : health === "error" ? "err" : "pending")} />
+              <span>{statusLabel}</span>
+            </div>
           </div>
         </div>
         <Outlet />

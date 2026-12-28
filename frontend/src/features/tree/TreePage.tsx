@@ -21,7 +21,7 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.detail || `Request failed (${res.status})`);
+    throw new Error((body as any).detail || `Request failed (${res.status})`);
   }
   return res.json();
 }
@@ -47,6 +47,7 @@ export function TreePage() {
   const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState<Set<number>>(new Set());
   const [focusId, setFocusId] = useState<number | null>(null);
+  const [drawer, setDrawer] = useState<null | "topic" | "link" | "course">(null);
 
   const topicsById = useMemo(() => {
     const m = new Map<number, Topic>();
@@ -71,6 +72,27 @@ export function TreePage() {
 
   useEffect(() => { refresh(); }, []);
 
+  useEffect(() => {
+    function onAdd(e: Event) {
+      const detail = (e as CustomEvent).detail as { kind?: string } | undefined;
+      if (detail?.kind === "topic") setDrawer("topic");
+      if (detail?.kind === "link") setDrawer("link");
+      if (detail?.kind === "file") {
+        document.getElementById("library-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        window.dispatchEvent(new CustomEvent("alverri:open-file-picker"));
+      }
+    }
+    window.addEventListener("alverri:add", onAdd as EventListener);
+    return () => window.removeEventListener("alverri:add", onAdd as EventListener);
+  }, []);
+
+  useEffect(() => {
+    if (!drawer) return;
+    function onKey(e: KeyboardEvent) { if (e.key === "Escape") setDrawer(null); }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drawer]);
+
   async function onAddCourse(e: React.FormEvent) {
     e.preventDefault(); setError(null); setNotice(null);
     try {
@@ -82,7 +104,7 @@ export function TreePage() {
     e.preventDefault(); setError(null); setNotice(null);
     try {
       await api("/api/tree/topics", { method: "POST", body: JSON.stringify({ title: topicTitle, kind: topicKind, course_id: topicCourseId ? Number(topicCourseId) : null }) });
-      setTopicTitle(""); setNotice("Topic added."); await refresh();
+      setTopicTitle(""); setNotice("Topic added."); setDrawer(null); await refresh();
     } catch (e: any) { setError(e.message); }
   }
   async function onLink(e: React.FormEvent) {
@@ -90,7 +112,7 @@ export function TreePage() {
     if (!parentId || !childId) { setError("Pick a parent and a child topic."); return; }
     try {
       await api("/api/tree/links", { method: "POST", body: JSON.stringify({ parent_id: Number(parentId), child_id: Number(childId) }) });
-      setNotice("Topics linked."); await refresh();
+      setNotice("Topics linked."); setDrawer(null); await refresh();
     } catch (e: any) { setError(e.message); }
   }
   async function setCourseStatus(id: number, status: string) {
@@ -113,7 +135,6 @@ export function TreePage() {
   const visibleIds = useMemo(() => {
     if (!matchIds) return null;
     const v = new Set<number>(matchIds);
-    // include ancestors so matches are reachable
     const stack = Array.from(matchIds);
     while (stack.length) {
       const id = stack.pop()!;
@@ -217,81 +238,16 @@ export function TreePage() {
         <div className={`banner reveal ${error ? "banner-error" : "banner-ok"}`} role="status">{error || notice}</div>
       )}
 
-      <div className="tree-layout">
-        <div className="stack">
-          <section className="panel reveal d1">
-            <div className="panel-header"><div><h3 className="panel-title">Add a course</h3><p className="panel-sub">Group topics by subject and credits.</p></div></div>
-            <form className="form" onSubmit={onAddCourse}>
-              <label className="field"><span>Course title</span><input className="input" value={courseTitle} onChange={(e) => setCourseTitle(e.target.value)} placeholder="e.g. Computer Science" required /></label>
-              <label className="field"><span>Credits</span><input className="input" type="number" min={0} step={0.5} value={courseCredits} onChange={(e) => setCourseCredits(e.target.value)} /></label>
-              <button className="btn-primary" type="submit">Add course</button>
-            </form>
-            {allCourses.length > 0 && <div className="list-block" style={{ marginTop: 14 }}>
-              <div className="list-title">Courses</div>
-              {allCourses.map((c) => (
-                <div className="row" key={c.id}>
-                  <div style={{ minWidth: 0 }}>
-                    <div className="row-title">{c.title}</div>
-                    <div className="row-sub">{c.credits} credits · {c.status || "active"}</div>
-                  </div>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    <button className="btn-ghost" type="button" onClick={() => setCourseStatus(c.id, "active")}>Active</button>
-                    <button className="btn-ghost" type="button" onClick={() => setCourseStatus(c.id, "done")}>Done</button>
-                    <button className="btn-ghost" type="button" onClick={() => setCourseStatus(c.id, "archived")}>Archive</button>
-                    <button className="btn-danger" type="button" onClick={() => { if (window.confirm("Delete this course from Alverri? This removes only Alverri's record/links. Your files on disk are not deleted.")) setCourseStatus(c.id, "deleted"); }}>Delete</button>
-                  </div>
-                </div>
-              ))}
-            </div>}
-          </section>
-
-          <section className="panel reveal d2">
-            <div className="panel-header"><div><h3 className="panel-title">Add a topic</h3><p className="panel-sub">A topic can be school, personal, or research.</p></div></div>
-            <form className="form" onSubmit={onAddTopic}>
-              <label className="field"><span>Topic title</span><input className="input" value={topicTitle} onChange={(e) => setTopicTitle(e.target.value)} placeholder="e.g. UI design" required /></label>
-              <div className="field-row">
-                <label className="field"><span>Kind</span>
-                  <select className="input" value={topicKind} onChange={(e) => setTopicKind(e.target.value as Topic["kind"])}>
-                    <option value="school">School</option><option value="personal">Personal</option><option value="research">Research</option>
-                  </select>
-                </label>
-                <label className="field"><span>Course (optional)</span>
-                  <select className="input" value={topicCourseId} onChange={(e) => setTopicCourseId(e.target.value)}>
-                    <option value="">No course</option>
-                    {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-                  </select>
-                </label>
-              </div>
-              <button className="btn-primary" type="submit">Add topic</button>
-            </form>
-          </section>
-
-          <section className="panel reveal d3">
-            <div className="panel-header"><div><h3 className="panel-title">Link topics</h3><p className="panel-sub">Make one topic a child of another. A topic can have several parents.</p></div></div>
-            <form className="form" onSubmit={onLink}>
-              <label className="field"><span>Parent topic</span>
-                <select className="input" value={parentId} onChange={(e) => setParentId(e.target.value)}>
-                  <option value="">Choose parent...</option>
-                  {all.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
-                </select>
-              </label>
-              <label className="field"><span>Child topic</span>
-                <select className="input" value={childId} onChange={(e) => setChildId(e.target.value)}>
-                  <option value="">Choose child...</option>
-                  {all.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
-                </select>
-              </label>
-              <button className="btn-secondary" type="submit">Link parent {"->"} child</button>
-            </form>
-            <p className="empty-note" style={{ marginTop: 12 }}>Cycles are refused to keep the tree safe.</p>
-          </section>
-        </div>
-
+      <div className="tree-layout tree-layout-wide">
         <section className="panel reveal d2 tree-panel">
           <div className="panel-header">
             <div>
               <h3 className="panel-title">Your tree</h3>
               <p className="panel-sub">Search, collapse, and focus topics. A topic can appear under multiple parents.</p>
+            </div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button type="button" className="btn-primary" onClick={() => setDrawer("topic")}>+ Add topic</button>
+              <button type="button" className="btn-secondary" onClick={() => setDrawer("link")}>Link topics</button>
             </div>
           </div>
 
@@ -314,6 +270,10 @@ export function TreePage() {
             <div className="empty-tree">
               <div className="empty-tree-orb" aria-hidden="true" />
               <p className="empty-note"><strong>No topics yet.</strong> Add a course and a few topics, then link them to see your knowledge tree grow.</p>
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                <button type="button" className="btn-primary" onClick={() => setDrawer("course")}>Add a course</button>
+                <button type="button" className="btn-secondary" onClick={() => setDrawer("topic")}>Add a topic</button>
+              </div>
             </div>
           ) : (
             <div className="tree-view">
@@ -330,9 +290,92 @@ export function TreePage() {
             </div>
           )}
         </section>
+
+        <div className="stack">
+          <section className="panel reveal d3">
+            <div className="panel-header"><div><h3 className="panel-title">Courses</h3><p className="panel-sub">Manage courses and their status.</p></div><button type="button" className="btn-secondary" onClick={() => setDrawer("course")}>+ Course</button></div>
+            {allCourses.length === 0 ? <p className="empty-note">No courses yet.</p> : <div className="list-block">
+              {allCourses.map((c) => (
+                <div className="row" key={c.id}>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="row-title">{c.title}</div>
+                    <div className="row-sub">{c.credits} credits · {c.status || "active"}</div>
+                  </div>
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    <button className="btn-ghost" type="button" onClick={() => setCourseStatus(c.id, "active")}>Active</button>
+                    <button className="btn-ghost" type="button" onClick={() => setCourseStatus(c.id, "done")}>Done</button>
+                    <button className="btn-ghost" type="button" onClick={() => setCourseStatus(c.id, "archived")}>Archive</button>
+                    <button className="btn-danger" type="button" onClick={() => { if (window.confirm("Delete this course from Alverri? This removes only Alverri's record/links. Your files on disk are not deleted.")) setCourseStatus(c.id, "deleted"); }}>Delete</button>
+                  </div>
+                </div>
+              ))}
+            </div>}
+          </section>
+        </div>
       </div>
 
       <LibraryPanel />
+
+      {drawer && (
+        <div className="drawer-backdrop" role="dialog" aria-modal="true" aria-label="Add to tree" onMouseDown={(e) => { if (e.target === e.currentTarget) setDrawer(null); }}>
+          <aside className="drawer-panel">
+            <div className="drawer-head">
+              <div>
+                <h3 className="panel-title" style={{ marginBottom: 4 }}>{drawer === "topic" ? "Add a topic" : drawer === "link" ? "Link topics" : "Add a course"}</h3>
+                <p className="panel-sub">{drawer === "topic" ? "A topic can be school, personal, or research." : drawer === "link" ? "Make one topic a child of another. A topic can have several parents." : "Group topics by subject and credits."}</p>
+              </div>
+              <button className="btn-danger" type="button" onClick={() => setDrawer(null)}>Close</button>
+            </div>
+
+            {drawer === "course" && (
+              <form className="form" onSubmit={onAddCourse}>
+                <label className="field"><span>Course title</span><input className="input" value={courseTitle} onChange={(e) => setCourseTitle(e.target.value)} placeholder="e.g. Computer Science" required /></label>
+                <label className="field"><span>Credits</span><input className="input" type="number" min={0} step={0.5} value={courseCredits} onChange={(e) => setCourseCredits(e.target.value)} /></label>
+                <button className="btn-primary" type="submit">Add course</button>
+              </form>
+            )}
+
+            {drawer === "topic" && (
+              <form className="form" onSubmit={onAddTopic}>
+                <label className="field"><span>Topic title</span><input className="input" value={topicTitle} onChange={(e) => setTopicTitle(e.target.value)} placeholder="e.g. UI design" required /></label>
+                <div className="field-row">
+                  <label className="field"><span>Kind</span>
+                    <select className="input" value={topicKind} onChange={(e) => setTopicKind(e.target.value as Topic["kind"])}>
+                      <option value="school">School</option><option value="personal">Personal</option><option value="research">Research</option>
+                    </select>
+                  </label>
+                  <label className="field"><span>Course (optional)</span>
+                    <select className="input" value={topicCourseId} onChange={(e) => setTopicCourseId(e.target.value)}>
+                      <option value="">No course</option>
+                      {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+                    </select>
+                  </label>
+                </div>
+                <button className="btn-primary" type="submit">Add topic</button>
+              </form>
+            )}
+
+            {drawer === "link" && (
+              <form className="form" onSubmit={onLink}>
+                <label className="field"><span>Parent topic</span>
+                  <select className="input" value={parentId} onChange={(e) => setParentId(e.target.value)}>
+                    <option value="">Choose parent...</option>
+                    {all.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
+                  </select>
+                </label>
+                <label className="field"><span>Child topic</span>
+                  <select className="input" value={childId} onChange={(e) => setChildId(e.target.value)}>
+                    <option value="">Choose child...</option>
+                    {all.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
+                  </select>
+                </label>
+                <button className="btn-primary" type="submit">Link parent {"->"} child</button>
+                <p className="empty-note" style={{ marginTop: 0 }}>Cycles are refused to keep the tree safe.</p>
+              </form>
+            )}
+          </aside>
+        </div>
+      )}
     </div>
   );
 }

@@ -91,6 +91,12 @@ export function LibraryPanel() {
   useEffect(() => { refresh().catch(() => {}); }, [statusFilter]);
 
   useEffect(() => {
+    function onOpen() { setPickerOpen(true); }
+    window.addEventListener("alverri:open-file-picker", onOpen as EventListener);
+    return () => window.removeEventListener("alverri:open-file-picker", onOpen as EventListener);
+  }, []);
+
+  useEffect(() => {
     if (!pickerOpen) return;
     const t = setTimeout(() => searchRef.current?.focus(), 50);
     const prevOverflow = document.body.style.overflow;
@@ -209,7 +215,7 @@ export function LibraryPanel() {
   function toggleSelected(id: number) { setSelectedIds((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]); }
 
   return (
-    <section className="panel reveal d4" style={{ marginTop: 24 }}>
+    <section id="library-section" className="panel reveal d4" style={{ marginTop: 24 }}>
       <div className="panel-header">
         <div>
           <h3 className="panel-title">Notes library</h3>

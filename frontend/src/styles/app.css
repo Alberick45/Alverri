@@ -566,6 +566,9 @@ p, h1, h2, h3, h4 { margin: 0; }
   gap: 24px;
   align-items: start;
 }
+.tree-layout-wide {
+  grid-template-columns: minmax(0, 1.8fr) minmax(320px, 0.9fr);
+}
 .form { display: flex; flex-direction: column; gap: 14px; }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field > span {
@@ -700,6 +703,7 @@ select.input { cursor: pointer; }
 
 @media (max-width: 1180px) {
   .tree-layout { grid-template-columns: 1fr; }
+  .tree-layout-wide { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
   .field-row { grid-template-columns: 1fr; }
@@ -867,3 +871,14 @@ select.input { cursor: pointer; }
 .btn-danger:focus-visible, .type-chip:focus-visible, .picker-folder:focus-visible, .picker-file input:focus-visible { outline: 2px solid rgba(67,56,202,0.35); outline-offset: 2px; }
 @media (max-width: 900px) { .picker-body { grid-template-columns: 1fr; grid-template-rows: minmax(120px, 180px) minmax(0,1fr); } .picker-controls { grid-template-columns: 1fr; } .picker-footer { flex-direction: column; align-items: stretch; } .modal-panel { width: 96vw; padding: 16px; max-height: calc(100dvh - 20px); } }
 
+
+/* layout prompt 18 */
+.topbar-left { display:flex; align-items:center; gap:10px; }
+.add-menu-wrap { position: relative; }
+.add-menu-btn { min-height: 40px; padding: 10px 16px; }
+.add-menu { position:absolute; right:0; top: calc(100% + 8px); min-width: 170px; background: #fff; border:1px solid rgba(213,210,226,0.9); border-radius: 14px; box-shadow: var(--shadow-float); padding: 6px; z-index: 40; }
+.add-menu-item { display:block; width:100%; text-align:left; padding:10px 12px; border-radius:10px; font-size:14px; color:var(--ink); }
+.add-menu-item:hover { background: var(--surface-low); color: var(--primary); }
+.drawer-backdrop { position: fixed; inset: 0; background: rgba(27,27,35,0.28); backdrop-filter: blur(4px); display:flex; justify-content:flex-end; z-index: 1200; }
+.drawer-panel { width: min(520px, calc(100vw - 24px)); height: 100%; background: var(--card); border-left:1px solid rgba(213,210,226,0.8); box-shadow: var(--shadow-float); padding: 24px; overflow:auto; }
+.drawer-head { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; margin-bottom: 18px; }
