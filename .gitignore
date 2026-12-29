@@ -43,3 +43,17 @@ alverri-prompts/
 *mockup*.html
 *.tsbuildinfo
 
+# kept on this computer only: notes, plans, design drafts and tests (not needed to run the app)
+/AGENTS.md
+/CLAUDE.md
+/PROGRESS.md
+/START-HERE.md
+/alverriicon.jpg
+/backend/pytest.ini
+/backend/run.py
+/backend/tests/
+/docs/
+/prompts/
+/old-app/
+/stitch_alverri_learning_companion/
+/scripts/release.py

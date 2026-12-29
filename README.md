@@ -19,7 +19,6 @@ Lessons and quiz questions can use [Ollama](https://ollama.com) on your own mach
 
 ## Develop
 Needs Node.js 18+ as well. `py -m pip install -r backend/requirements.txt`, then `npm install` in `frontend/`, then `.\run-dev.cmd` (backend on 8000, screens on http://127.0.0.1:5173).
-Make a release zip with `npm run build` in `frontend/`, then `py scripts/release.py`.
 
 ## Config
 - `config/models.toml` — AI provider/model selection (default: fake/local-only).
@@ -29,8 +28,6 @@ Make a release zip with `npm run build` in `frontend/`, then `py scripts/release
 ## Structure
 - `backend/app/<module>/` — `planner`, `tree`, `quiz`, `brain`, `library`, `sources`, `models` (modules talk via service functions, not each other's tables)
 - `frontend/src/features/<feature>/` — `today`, `tree`, `study`, `brain`; shared UI in `frontend/src/components/`
-- `docs/` — product, architecture, data, design, learner model
-- `prompts/` — build prompts (run in order)
 
 ## Notes
 - The chosen notes folder is READ-ONLY; the app only reads folders the user picks.
