@@ -1,0 +1,2 @@
+# The biggest backup file that can be restored, in megabytes (this also caps the database inside it).
+max_mb = 2000

@@ -148,7 +148,7 @@ def get_or_create_today_plan(today: date, minutes_available: int) -> list[dict[s
 
 def reshuffle_today_plan(today: date, minutes_available: int) -> list[dict[str, Any]]:
     with connect() as conn:
-        conn.execute("DELETE FROM activity WHERE date = ? AND status = 'planned'", (today.isoformat(),))
+        conn.execute("DELETE FROM activity WHERE date = ? AND status = 'planned' AND picked = 0", (today.isoformat(),))
         conn.commit()
     done = list_activities(today.isoformat())
     done_topics = {a["topic_id"] for a in done}
@@ -165,7 +165,7 @@ def mark_done(activity_id: int) -> dict[str, Any] | None:
         conn.execute("UPDATE activity SET status='done' WHERE id=?", (activity_id,))
         conn.commit()
         row = conn.execute(
-            """SELECT a.id, a.type, a.topic_id, a.minutes, a.reason, a.status, a.date, t.title AS topic_title
+            """SELECT a.id, a.type, a.topic_id, a.minutes, a.reason, a.status, a.date, a.picked, t.title AS topic_title
                FROM activity a LEFT JOIN topic t ON t.id=a.topic_id WHERE a.id=?""",
             (activity_id,),
         ).fetchone()
@@ -187,22 +187,28 @@ def add_custom_activity(date_str: str, minutes: int, reason: str, activity_type:
             if not t:
                 raise ValueError("Topic not found")
         cur = conn.execute(
-            "INSERT INTO activity (type, topic_id, minutes, reason, status, date) VALUES (?, ?, ?, ?, 'planned', ?)",
+            "INSERT INTO activity (type, topic_id, minutes, reason, status, date, picked) VALUES (?, ?, ?, ?, 'planned', ?, 1)",
             (activity_type, topic_id, int(minutes), reason, date_str),
         )
         conn.commit()
         row = conn.execute(
-            """SELECT a.id, a.type, a.topic_id, a.minutes, a.reason, a.status, a.date, t.title AS topic_title
+            """SELECT a.id, a.type, a.topic_id, a.minutes, a.reason, a.status, a.date, a.picked, t.title AS topic_title
                FROM activity a LEFT JOIN topic t ON t.id=a.topic_id WHERE a.id=?""",
             (cur.lastrowid,),
         ).fetchone()
         return dict(row)
 
 
+def remove_picked(activity_id: int) -> None:
+    """Only what you added yourself can be taken off; the planner's own items are reshuffled instead."""
+    with connect() as conn:
+        conn.execute("DELETE FROM activity WHERE id=? AND picked=1", (activity_id,))
+
+
 def list_activities(date_str: str) -> list[dict[str, Any]]:
     with connect() as conn:
         rows = conn.execute(
-            """SELECT a.id, a.type, a.topic_id, a.minutes, a.reason, a.status, a.date, t.title AS topic_title
+            """SELECT a.id, a.type, a.topic_id, a.minutes, a.reason, a.status, a.date, a.picked, t.title AS topic_title
                FROM activity a LEFT JOIN topic t ON t.id=a.topic_id
                WHERE a.date=? AND (a.status='done' OR COALESCE(t.status,'active') NOT IN ('archived','deleted'))
                ORDER BY a.id""",

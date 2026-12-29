@@ -1,0 +1,46 @@
+from __future__ import annotations
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+
+from . import service, sources, worker
+
+router = APIRouter(prefix="/api/web", tags=["web lessons"])
+
+
+class Switch(BaseModel):
+    enabled: bool
+
+
+@router.get("/status")
+def status() -> dict:
+    return {**service.overview(), **worker.state}
+
+
+@router.put("/enabled")
+def switch(payload: Switch) -> dict:
+    service.set_enabled(payload.enabled)
+    worker.wake()
+    return status()
+
+
+@router.get("/lessons/{topic_id}")
+def lessons(topic_id: int) -> list[dict]:
+    return service.lessons(topic_id)
+
+
+@router.post("/lessons/{topic_id}/fetch")
+def fetch(topic_id: int) -> dict:
+    try:
+        return {"added": service.study_topic(topic_id)}
+    except sources.Busy as busy:
+        raise HTTPException(status_code=429, detail=f"A site asked us to slow down. What arrived was saved; try again in {busy.wait} seconds or more.")
+    except sources.Offline:
+        raise HTTPException(status_code=503, detail="No internet just now. Saved lessons still work.")
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
+@router.delete("/lessons/item/{lesson_id}", status_code=204)
+def remove(lesson_id: int) -> None:
+    service.hide(lesson_id)

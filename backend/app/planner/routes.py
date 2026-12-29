@@ -62,6 +62,11 @@ def mark_done(activity_id: int) -> dict:
     return row
 
 
+@router.delete("/activities/{activity_id}", status_code=204)
+def remove(activity_id: int) -> None:
+    service.remove_picked(activity_id)
+
+
 @router.post("/activities/custom", status_code=201)
 def add_custom(payload: CustomActivityRequest) -> dict:
     d = _today(payload.date).isoformat()

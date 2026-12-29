@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
-import { BrainIcon, ImportIcon, LibraryIcon, ResearchIcon, StudyIcon, TodayIcon, TreeIcon } from "./Icons";
+import { BackupIcon, BrainIcon, HelpIcon, ImportIcon, LibraryIcon, ResearchIcon, StudyIcon, TodayIcon, TreeIcon } from "./Icons";
 import { SnowLayer } from "./SnowLayer";
 
 type Health = "pending" | "ok" | "error";
@@ -13,6 +13,8 @@ const navItems = [
   { to: "/study", label: "Study room", icon: StudyIcon, end: false },
   { to: "/research", label: "Research board", icon: ResearchIcon, end: false },
   { to: "/brain", label: "My brain", icon: BrainIcon, end: false },
+  { to: "/backup", label: "Backup & restore", icon: BackupIcon, end: false },
+  { to: "/help", label: "Help", icon: HelpIcon, end: false },
 ];
 
 export function Layout() {
@@ -115,7 +117,7 @@ export function Layout() {
             {health === "error" && (
               <div className="pill" role="status">
                 <span className="status-dot err" />
-                <span>Backend offline. Start Alverri with run-dev.cmd.</span>
+                <span>Backend offline. Start Alverri with start.bat.</span>
               </div>
             )}
           </div>

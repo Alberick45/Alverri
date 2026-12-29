@@ -109,3 +109,39 @@
 .board-row p { max-height: 180px; overflow-y: auto; flex: 1; min-width: 0; }
 .organise-row details label { display: flex; gap: 8px; padding: 3px 0; align-items: baseline; }
 .organise-row details small { display: inline; color: var(--ink-muted); }
+
+/* saved answers and the simplex stepper */
+.wide-tools { margin-top: 18px; min-width: 0; }
+.wide-tools > * { min-width: 0; }
+.wide-tools .panel > .input { display: block; width: 100%; margin-top: 12px; }
+.md { font-size: 14px; line-height: 1.7; overflow-x: auto; overflow-wrap: anywhere; }
+.md h1, .md h2, .md h3, .md h4 { font-size: 16px; margin: 14px 0 6px; }
+.md p, .md ul, .md ol { margin: 8px 0; }
+.md ul, .md ol { padding-left: 20px; }
+.md table { border-collapse: collapse; margin: 10px 0; }
+.md th, .md td { border: 1px solid var(--outline-var); padding: 4px 10px; text-align: center; overflow-wrap: normal; transition: background 0.4s; }
+.md td.lit, .md th.lit { background: rgba(68, 56, 202, 0.12); }
+.md td.pivot { background: #4438ca; color: #fff; font-weight: 700; }
+.note-page { width: 100%; height: 520px; border: 1px solid var(--outline-var); border-radius: var(--radius-sm); background: #fff; resize: vertical; }
+.step-in { animation: step-in 0.45s ease both; }
+@keyframes step-in { from { opacity: 0; transform: translateY(8px); } }
+.simplex-graph { width: 100%; max-width: 520px; font-size: 12px; }
+.simplex-graph .region { fill: rgba(68, 56, 202, 0.1); stroke: #4438ca; }
+.simplex-graph .axis { stroke: currentColor; opacity: 0.5; }
+.simplex-graph .corner { fill: #4438ca; }
+.simplex-graph .walk { fill: none; stroke: #e07a1f; stroke-width: 2.5; stroke-dasharray: 6 4; }
+.simplex-graph .here { transition: transform 0.9s ease-in-out; }
+.simplex-graph .here circle { fill: #e07a1f; }
+@media (prefers-reduced-motion: reduce) { .step-in { animation: none; } .simplex-graph .here { transition: none; } }
+/* otherwise the font draws 2x1 as 2×1 */
+textarea.input, .md, .sample { font-variant-ligatures: none; font-feature-settings: "calt" 0; }
+.check { border-left: 3px solid #4438ca; padding: 4px 0 4px 14px; margin: 14px 0; font-size: 14px; }
+.check .choice { display: block; width: 100%; background: transparent; color: inherit; }
+.md td.fresh, .md th.fresh { box-shadow: inset 0 0 0 2px #e07a1f; }
+.md .cell { width: 74px; text-align: center; font: inherit; color: inherit; background: var(--surface, #fff); border: 1px solid var(--outline-var); border-radius: 4px; }
+.md .cell.right { border-color: #1a7f4b; background: rgba(26, 127, 75, 0.15); }
+.md .cell.wrong { border-color: #c0392b; background: rgba(192, 57, 43, 0.12); }
+.simplex-graph .limit { stroke: #4438ca; stroke-width: 1.5; }
+.simplex-graph .goal { stroke: #e07a1f; stroke-width: 2; stroke-dasharray: 5 4; }
+.md td { height: 32px; }
+.sample { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; margin-top: 8px; }

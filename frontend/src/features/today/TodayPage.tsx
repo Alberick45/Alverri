@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { SceneBanner } from "../../components/SceneBanner";
 import { StudyElsewhere } from "./StudyElsewhere";
+import { PickTopic } from "./PickTopic";
+import { WebSwitch } from "../web/WebSwitch";
 
-type Activity = { id: number; type: string; topic_id: number | null; topic_title?: string | null; minutes: number; reason: string; status: string; date: string };
+type Activity = { id: number; type: string; topic_id: number | null; topic_title?: string | null; minutes: number; reason: string; status: string; date: string; picked?: number };
 type Plan = { date: string; minutes_available: number; items: Activity[] };
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -78,6 +80,7 @@ export function TodayPage() {
 
       <div className="today-layout">
         <div className="stack">
+        <PickTopic onAdded={() => load()} />
         <section className="panel reveal d2">
           <div className="panel-header">
             <div>
@@ -114,6 +117,7 @@ export function TodayPage() {
                   <p className="activity-reason">{a.reason}</p>
                 </div>
                 {a.topic_id && a.status !== "done" && <Link className="btn-primary" to={`/study?topicId=${a.topic_id}`}>Start</Link>}
+                {!!a.picked && a.status !== "done" && <button className="btn-ghost" type="button" onClick={() => fetch(`/api/planner/activities/${a.id}`, { method: "DELETE" }).then(() => load())}>Remove</button>}
                 <button className="btn-ghost" type="button" onClick={() => markDone(a.id)} disabled={a.status === "done"}>
                   {a.status === "done" ? "Done" : "Mark done"}
                 </button>
@@ -122,6 +126,7 @@ export function TodayPage() {
           </div>
         </section>
         <StudyElsewhere version={plan} />
+        <WebSwitch />
         </div>
 
         <div className="stack">

@@ -1,0 +1,4 @@
+# Examples and exercises read from the pages of your own files.
+spill_pages = 2      # an example that starts on a topic's page may run onto the next ones
+max_per_topic = 8
+max_chars = 2500     # longest problem or solution shown

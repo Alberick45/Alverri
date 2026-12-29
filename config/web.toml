@@ -1,0 +1,21 @@
+# Background lessons from the web. Only topic and course names are sent, only to the sites listed here.
+user_agent = "Alverri/0.1 (local study planner)"
+wikis = ["en.wikipedia.org", "en.wikibooks.org", "en.wikiversity.org"]
+stack_sites = ["math", "or", "cs"]
+
+pages_per_wiki = 1          # lessons kept from each wiki for a topic
+exercises_per_page = 2      # exercise or example sections kept from a wiki page
+answers_per_site = 2        # worked questions kept from each Stack Exchange site
+max_chars = 12000           # longest lesson kept
+min_match = 0.75            # share of the topic's words a page must mention near its start
+
+pause_seconds = 20          # between two topics, to be gentle on the sites
+idle_seconds = 300          # when there is nothing to do
+offline_seconds = 600       # before trying again without internet
+daily_topics = 50           # most topics in a day; Stack Exchange allows about 300 requests
+refresh_days = 30           # look again after this long
+timeout_seconds = 20
+request_gap_seconds = 3     # between two requests to the same site
+
+# words too common to show a page is about the topic
+ignore_words = ["the", "and", "for", "with", "from", "into", "introduction", "overview", "summary", "exercises", "objectives", "chapter", "section", "unit", "part", "basic", "basics", "using", "other", "problem", "method", "theory"]

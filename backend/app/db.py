@@ -38,6 +38,10 @@ def _migrations_dir() -> Path:
     return Path(__file__).resolve().parent / "migrations"
 
 
+def known_migrations() -> list[str]:
+    return sorted(path.name for path in _migrations_dir().glob("*.sql"))
+
+
 def apply_migrations() -> list[str]:
     applied: list[str] = []
     migrations = sorted(_migrations_dir().glob("*.sql"))

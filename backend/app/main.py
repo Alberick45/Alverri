@@ -3,22 +3,29 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from .backup.routes import router as backup_router
 from .brain.routes import router as brain_router
 from .config import settings
 from .db import apply_migrations
 from .imports.routes import router as imports_router
 from .library.routes import router as library_router
 from .models.routes import router as models_router
+from .notes.routes import router as notes_router
 from .planner.routes import router as planner_router
 from .quiz.routes import router as quiz_router
 from .handoff.routes import router as handoff_router
 from .vault.routes import router as vault_router
+from .webstudy import worker as web_worker
+from .webstudy.routes import router as web_router
 from .research.routes import router as research_router
+from .samples.routes import router as samples_router
 from .tree.routes import router as tree_router
 
-app = FastAPI(title="Alverri API", version="0.1.0")
+app = FastAPI(title="Alverri API", version="0.2.0")
 
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts.split(","))
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.frontend_origin, "http://localhost:5173", "http://127.0.0.1:5173"],
@@ -31,6 +38,12 @@ app.add_middleware(
 @app.on_event("startup")
 def on_startup() -> None:
     apply_migrations()
+    web_worker.start()
+
+
+@app.on_event("shutdown")
+def on_shutdown() -> None:
+    web_worker.stop()
 
 
 app.include_router(tree_router)
@@ -43,6 +56,10 @@ app.include_router(imports_router)
 app.include_router(research_router)
 app.include_router(handoff_router)
 app.include_router(vault_router)
+app.include_router(backup_router)
+app.include_router(notes_router)
+app.include_router(web_router)
+app.include_router(samples_router)
 
 
 @app.get("/api/health")

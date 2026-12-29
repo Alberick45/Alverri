@@ -64,6 +64,12 @@ where = "Paste the prompt in chat."
 prompt = "Set me three exam-style problems on {topics} based on the attached files. Give one at a time, wait for my working, then mark it and point to the page I should reread."
 
 [[make]]
+id = "interactive"
+label = "Interactive page"
+where = "Paste the prompt in Claude or ChatGPT, then paste the code it gives into Saved answers on the topic."
+prompt = "Make an interactive, animated page that teaches {topics} using only the attached files. Give it to me as one self-contained HTML file: all CSS and JavaScript inside it, no external links, libraries or images."
+
+[[make]]
 id = "quiz"
 label = "Quiz me"
 where = "Studio > Quiz, or paste the prompt in chat."

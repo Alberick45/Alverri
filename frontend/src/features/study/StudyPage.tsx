@@ -3,6 +3,9 @@ import { Link, useSearchParams } from "react-router-dom";
 import { api, post } from "../../components/api";
 import { CardsBox } from "./CardsBox";
 import { ModelBox } from "./ModelBox";
+import { NotesBox } from "../notes/NotesBox";
+import { Interact } from "../interact/Interact";
+import { WebLessons } from "../web/WebLessons";
 import { Practice } from "./Practice";
 import { StudyElsewhere } from "../today/StudyElsewhere";
 import { SourceList } from "./SourceList";
@@ -56,7 +59,8 @@ export function StudyPage() {
         </nav>
       ))}
       {!material ? <p className="empty-note">{topicId ? "Loading..." : "Pick a topic to start."}</p> : (
-        <div className="today-layout" key={material.topic.id}>
+        <div key={material.topic.id}>
+        <div className="today-layout">
           <div className="stack">
             <RecallBox material={material} onRate={record} />
             <CardsBox material={material} onRate={record} />
@@ -67,6 +71,13 @@ export function StudyPage() {
             <SourceList passages={material.passages} />
             <ModelBox topicId={material.topic.id} ready={material.model_ready} onRate={record} />
           </div>
+        </div>
+        {/* full width: tables and graphs need the room */}
+        <div className="stack wide-tools">
+          <WebLessons topicId={material.topic.id} />
+          <NotesBox topicId={material.topic.id} />
+          <Interact topicId={material.topic.id} title={material.topic.title} />
+        </div>
         </div>
       )}
     </div>
