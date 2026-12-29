@@ -2,32 +2,24 @@
 
 A calm, proactive study and research companion (laptop-first). React + Vite + TypeScript frontend, Python FastAPI backend, SQLite.
 
-## Prerequisites
-- Python 3.11+ (on Windows this repo uses the `py` launcher)
-- Node.js 18+ and npm
+## Use it (Windows)
+1. Install Python 3.11 or newer from python.org.
+2. Download `alverri.zip` from the Releases page and unzip it.
+3. Double-click `setup.bat` once (needs internet to fetch the Python packages).
+4. Double-click `start.bat`. Alverri opens at http://127.0.0.1:8000.
 
-## Setup (first time)
-```powershell
-# backend
-py -m pip install -r backend/requirements.txt
+It runs on your computer only and works offline. Links to search sites and AI apps need internet when you click them.
 
-# frontend
-cd frontend
-npm install
-```
+## Your data
+Everything you save is in `backend/data/` (a SQLite file and its backups). Your notes folders are only read.
+To move to a new version, copy `backend/data/` into the new folder. Never upload it anywhere public.
 
-## Run (one command)
-From the repo root:
-```powershell
-.\run-dev.cmd
-```
-Or:
-```powershell
-py scripts/dev.py
-```
-This starts:
-- Backend (FastAPI): http://127.0.0.1:8000  (health: `/api/health`)
-- Frontend (Vite):   http://127.0.0.1:5173  (proxies `/api` to backend)
+## Optional local AI
+Lessons and quiz questions can use [Ollama](https://ollama.com) on your own machine. Set the provider in `config/models.toml`.
+
+## Develop
+Needs Node.js 18+ as well. `py -m pip install -r backend/requirements.txt`, then `npm install` in `frontend/`, then `.\run-dev.cmd` (backend on 8000, screens on http://127.0.0.1:5173).
+Make a release zip with `npm run build` in `frontend/`, then `py scripts/release.py`.
 
 ## Config
 - `config/models.toml` — AI provider/model selection (default: fake/local-only).

@@ -80,3 +80,58 @@
 - How to test: `cd backend; py -m pytest -q`; `cd frontend; npm run build`. Run app, open Import conversations, change choices and confirm prompt changes, paste sorted reply and review/apply, re-import same text (no-op), try React/ReactJS duplicate and cut-off block.
 - Verified: backend `20 passed, 36 warnings` (existing FastAPI deprecation warnings). Frontend build passes.
 - Left: prompt 20 research board UI/module not present; imported research is stored under topics (`topic_research_item`) and surfaced in import review, not a dedicated board yet.
+
+## Latest (review and fix pass, 2026-12-28)
+- Saved material is now visible: notes, cards, links and research show in the Study room and tree panel (imports were stored but never displayed).
+- Study room: recall first (write, compare with your notes and matching pages of your files, rate yourself), self-marked question cards, add your own cards. Works without a model. Model lesson/quiz appear only when a provider is set.
+- File passages are matched to the topic name (linked files first, else the library, labelled "not linked"). Unlinked passages are never sent to a model.
+- Tree: Done/Archive/Delete are saved in the database (old browser-only values migrate once), hidden topics can be restored, status colours follow quiz mastery, layout centres parents on children and fits the screen.
+- Planner: one block per topic, uses the Study room's review date, keeps done work on reshuffle. Block lengths are in config/learner.toml.
+- Import: reads headings copied without ##, keeps code blocks, fuller prompt, near matches are never auto-merged, undo also removes the topics it created, names over 200 characters refused.
+- Migration 007_topic_status.sql. Database backup taken first: backend/data/alverri.backup-2026-12-28.db.
+- Ollama adapter now sends a JSON schema and context size. Tried llama3 on this laptop (CPU only): one question took 178 s and its explanation contradicted itself, so provider stays "fake".
+- How to test: `cd backend; py -m pytest -q`; `cd frontend; npm run build`; restart run-dev.cmd.
+- Left: research board (prompt 20), export-file import (needs a real export file), showing text before it goes to an online model, rename/unlink topics in the tree.
+- Follow-up: Study room lists the matched pages openly (opens PDF at that page). Import prompt now asks for the first topic in the first reply, plus debugging details and links; pasting only the topic list says to type continue.
+
+## Latest (subtopics, practice, research board, 2026-12-28)
+- Tree: "Find topics in it" on a PDF reads its bookmarks or printed contents (no model), shows chapters and sections with pages to tick, then adds them with links. Trees over 15 topics start folded. Topics and subtopics are in the order added.
+- A topic read from a file shows exactly its own pages in the Study room, with its parent and subtopics.
+- Practice list per topic, built from its subtopics, pages, notes and cards; ticks and your own tasks are saved. Replaces the generic writing/design checklist (kept as a short reference underneath).
+- Research board (/research): question, sources, findings, draft, imported findings to keep, .tex and .bib download. LaTeX (MiKTeX) is installed; compiling is done by you.
+- Migration 008. Backup first: backend/data/alverri.backup-before-008.db.
+- Left from prompt 20: OpenAlex search and read-only Zotero.
+
+## Latest (courses from files, tree filters, 2026-12-28)
+- Tree: "Sort them into courses" guesses a course for each unfiled file from its folder names; you fix names or untick, then it links the files and reads their topics in the background (no model).
+- After that it is automatic: new files in folders of courses you already have are sorted after indexing, and linking a file to a course reads its topics.
+- Figure captions, slide numbers and book front matter are not topics. A file with no contents page is one topic. Tutorials, quizzes and answers are linked to the course only.
+- Tree filters: All, one course (opens everything under it), Research, search across all. More than five courses go in a "More courses" menu.
+- New courses start with 0 credits; set credits so Today can weigh them.
+
+## Latest (library folders, 2026-12-28)
+- Folders show as one collapsible tree with subfolders; an added folder inside another appears inside it.
+- Hide any folder: it leaves lists, search and course sorting. Topics already read from it stay. Restore under "Hidden folders". Migration 009.
+
+## Latest (study with another app, 2026-12-28)
+- Today and Study room: "Learn it with other tools" suggests steps (summary, sketch, video, slides, flashcards, quiz and more) by what the planner says you are doing, with the prompt, the documents to upload and where to click. You upload them yourself. Record how well you know it to schedule the next review.
+- Tools, prompts, step order and page limit are in config/apps.toml.
+- Not built: direct upload through the Gemini Notebook API (public preview; personal Google accounts; needs your own Google Cloud OAuth client; it adds sources but cannot make or return quizzes).
+
+## Latest (research help and bringing answers back, 2026-12-28)
+- Research board: search links filled with your question, prompts for any AI, writing guides, and a box to paste the answer back. SOURCE/FINDING lines and links are picked out.
+- Anything from an AI is marked unchecked and left out of the .tex/.bib export until you confirm the source exists. Migration 010.
+- Study panel: "Copy the save-back prompt" so a chat can be brought back through Import conversations.
+- Prompts, search sites and guides are in config/research.toml.
+
+## Latest (import from Research Vault, 2026-12-28)
+- Research board > "Import from Research Vault": reads alverri-import.zip (manifest only), shows topics and items to tick, backs up the database, then adds sources and notes. Running it again skips what you have.
+- Items with no topic (the vault's index of computer folders) are left out. Tags and dates are not carried over; the zip still has them.
+- Next: Claude conversations (claude.ai export), then ChatGPT (export not received yet), Gemini last.
+
+## Latest (run it offline from a download, 2026-12-29)
+- setup.bat and start.bat: one local server serves the built screens; no Node needed with the release zip.
+- Fonts are bundled, so nothing loads from the internet.
+- scripts/release.py makes alverri.zip from an allow-list; data and .env are never included.
+- Not done: a fully offline installer (bundled Python and packages); Mac/Linux start scripts.
+

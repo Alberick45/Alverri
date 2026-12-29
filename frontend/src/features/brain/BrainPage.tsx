@@ -22,7 +22,7 @@ export function BrainPage() {
 
   async function refresh() {
     const [t, e, h] = await Promise.all([api<{ topics: Topic[] }>("/api/tree"), api<Explanation[]>("/api/brain/explanations"), api<Habit[]>("/api/brain/habits")]);
-    setTopics(t.topics || []); setExplanations(e); setHabits(h);
+    setTopics(t.topics || []); setExplanations(e); setHabits(h.filter((x) => x.signal_count > 0));
   }
   useEffect(() => { refresh().catch((e) => setErr(e.message)); }, []);
   useEffect(() => {

@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import os
 import importlib
@@ -124,3 +124,69 @@ NOTES:
     # fake provider can't parse raw; should error clearly
     assert bad.status_code == 400
     assert "real model" in bad.json()["detail"].lower()
+
+
+def test_copied_text_without_hashes_keeps_code(client):
+    text = """TOPIC: Loops
+PARENTS: Python
+LEVEL: Beginner
+NOTES:
+- A for loop:
+```
+for i in range(3):
+    print(i)
+```
+END TOPIC
+"""
+    topic = client.post("/api/imports/analyze", json={"text": text}).json()["topics"][0]
+    assert topic["notes"] == ["A for loop:\n```\nfor i in range(3):\n    print(i)\n```"]
+
+
+def test_near_match_is_not_merged_and_undo_removes_new_topics(client):
+    client.post("/api/tree/topics", json={"title": "React", "kind": "school"})
+    text = "## TOPIC: React hooks\nPARENTS: Frontend\nNOTES:\n- useState\n### END TOPIC\n"
+    data = client.post("/api/imports/analyze", json={"text": text}).json()
+    topic = data["topics"][0]
+    assert topic["action"] == "duplicate" and topic["merge_into"] == "React hooks"
+    batch = client.post("/api/imports/apply", json={"text": text, "topics": data["topics"]}).json()["batch_id"]
+    assert len(client.get("/api/tree").json()["topics"]) == 3
+    client.post(f"/api/imports/{batch}/undo")
+    assert [t["title"] for t in client.get("/api/tree").json()["topics"]] == ["React"]
+
+
+def test_imported_material_reaches_the_study_room(client):
+    data = client.post("/api/imports/analyze", json={"text": sorted_text()}).json()
+    client.post("/api/imports/apply", json={"text": sorted_text(), "topics": data["topics"]})
+    react = next(t for t in client.get("/api/tree").json()["topics"] if t["title"] == "React")
+    material = client.get(f"/api/study/material/{react['id']}").json()
+    assert material["questions"][0]["question"] == "What is JSX?"
+    assert any("Components return UI" in n["text"] for n in material["notes"])
+    client.patch(f"/api/tree/topics/{react['id']}/status", json={"status": "deleted"})
+    tree = client.get("/api/tree").json()
+    assert "React" not in [t["title"] for t in tree["topics"]] and tree["hidden"][0]["title"] == "React"
+
+
+def test_list_only_reply_says_to_continue(client):
+    r = client.post("/api/imports/analyze", json={"text": "1. React\n2. State\n3. Hooks"})
+    assert r.status_code == 400 and "continue" in r.json()["detail"]
+
+
+def test_chat_chatter_is_ignored_but_code_keeps_continue(client):
+    text = """## TOPIC: Lists
+NOTES:
+- skipping items:
+```
+for x in xs:
+    continue
+```
+CONTINUE NEEDED
+Type "continue" for the next topic.
+continue
+QUESTIONS:
+- Q: mutable? | A: yes
+### END TOPIC
+ALL DONE
+"""
+    data = client.post("/api/imports/analyze", json={"text": text}).json()
+    assert data["topics"][0]["notes"] == ["skipping items:\n```\nfor x in xs:\n    continue\n```"]
+    assert data["warnings"] == []

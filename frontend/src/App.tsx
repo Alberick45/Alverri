@@ -1,4 +1,4 @@
-﻿import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { TodayPage } from "./features/today/TodayPage";
 import { TreePage } from "./features/tree/TreePage";
@@ -6,6 +6,7 @@ import { StudyPage } from "./features/study/StudyPage";
 import { BrainPage } from "./features/brain/BrainPage";
 import { LibraryPage } from "./features/library/LibraryPage";
 import { ImportPage } from "./features/imports/ImportPage";
+import { ResearchPage } from "./features/research/ResearchPage";
 
 export function App() {
   return (
@@ -16,6 +17,7 @@ export function App() {
         <Route path="/library" element={<LibraryPage />} />
         <Route path="/import" element={<ImportPage />} />
         <Route path="/study" element={<StudyPage />} />
+        <Route path="/research" element={<ResearchPage />} />
         <Route path="/brain" element={<BrainPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

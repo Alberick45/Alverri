@@ -1,4 +1,4 @@
-﻿export type IconProps = { className?: string };
+export type IconProps = { className?: string };
 
 const base = {
   width: 20,
@@ -65,6 +65,15 @@ export function ImportIcon({ className }: IconProps) {
       <path d="M12 3v12" />
       <path d="m7 11 5 5 5-5" />
       <path d="M5 19h14" />
+    </svg>
+  );
+}
+
+export function ResearchIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className} aria-hidden="true">
+      <circle cx="11" cy="11" r="6" />
+      <path d="m20 20-4.5-4.5" />
     </svg>
   );
 }

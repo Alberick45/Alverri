@@ -31,3 +31,15 @@ backend/data/
 # Prompt pack artifacts
 alverri-prompts.zip
 alverri-prompts/
+
+# local drafts and downloads, not part of the app
+*.zip
+/alverri/
+/alverri-round*/
+/files*/
+/alverri-prompts*/
+/09b-popup-fix.md
+/10-capture.md
+*mockup*.html
+*.tsbuildinfo
+

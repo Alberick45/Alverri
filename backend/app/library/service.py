@@ -1,7 +1,8 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import hashlib
 import os
+import re
 import sqlite3
 import threading
 import time
@@ -9,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from ..db import connect
+from . import folders
 
 SUPPORTED_EXTS = {".pdf", ".docx", ".md", ".txt"}
 
@@ -336,8 +338,11 @@ def list_resources(folder_id: int | None = None, include_hidden: bool = False) -
         sql = base + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY lf.path COLLATE NOCASE, r.title COLLATE NOCASE"
         rows = conn.execute(sql, params).fetchall()
         out = []
+        hidden = folders.hidden_paths()
         for r in rows:
             d = dict(r)
+            if folders.is_hidden(d["path_or_url"], hidden):
+                continue
             try:
                 rel = str(Path(d["path_or_url"]).resolve().relative_to(Path(d["folder_path"]).resolve()))
             except Exception:
@@ -421,7 +426,8 @@ def search(query: str, topic_id: int | None = None, limit: int = 20) -> list[dic
                    ORDER BY rank LIMIT ?""",
                 (fts_q, topic_id, limit),
             ).fetchall()
-        return [dict(r) for r in rows]
+        hidden = folders.hidden_paths()
+        return [dict(r) for r in rows if not folders.is_hidden(r["path_or_url"], hidden)]
 
 
 def set_resource_status(resource_id: int, status: str) -> dict[str, Any]:
@@ -469,3 +475,9 @@ def list_course_resources(course_id: int) -> list[dict[str, Any]]:
             (course_id,),
         ).fetchall()
         return [dict(r) for r in rows]
+
+
+def filed_resource_ids() -> set[int]:
+    """Files that already belong to a course or have had topics read from them."""
+    with connect() as conn:
+        return {int(r[0]) for r in conn.execute("SELECT resource_id FROM course_resource UNION SELECT resource_id FROM topic_source")}

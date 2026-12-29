@@ -3,7 +3,8 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from . import service
+from ..imports import content
+from . import practice, service
 
 router = APIRouter(prefix="/api/study", tags=["study"])
 
@@ -24,20 +25,74 @@ def topics() -> list[dict]:
     return service.list_topics_for_study()
 
 
+class CardRequest(BaseModel):
+    topic_id: int
+    question: str
+    answer: str
+
+
+@router.get("/material/{topic_id}")
+def material(topic_id: int) -> dict:
+    try:
+        return service.get_material(topic_id)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
+@router.post("/cards", status_code=201)
+def add_card(payload: CardRequest) -> dict:
+    try:
+        return content.add_question(payload.topic_id, payload.question, payload.answer)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+class CheckRequest(BaseModel):
+    topic_id: int
+    item: str
+    done: bool = False
+    custom: bool = False
+
+
+@router.get("/practice/{topic_id}")
+def get_practice(topic_id: int) -> list[dict]:
+    try:
+        return service.get_practice(topic_id)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
+@router.put("/practice")
+def check_practice(payload: CheckRequest) -> dict:
+    try:
+        practice.set_check(payload.topic_id, payload.item, payload.done, payload.custom)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {"status": "saved"}
+
+
 @router.get("/lesson")
 def lesson(topic_id: int, level: str = "beginner") -> dict:
     try:
         return service.build_lesson(topic_id, level)
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except OSError as e:
+        raise HTTPException(status_code=502, detail=f"The model did not answer. Is it running? ({e})")
 
 
 @router.get("/quiz")
 def quiz(topic_id: int, level: str = "beginner") -> dict:
     try:
         return service.build_quiz(topic_id, level)
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except OSError as e:
+        raise HTTPException(status_code=502, detail=f"The model did not answer. Is it running? ({e})")
 
 
 @router.post("/attempts")

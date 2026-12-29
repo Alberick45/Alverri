@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from . import service
+from . import apply as saving, service
 
 router = APIRouter(prefix="/api/imports", tags=["imports"])
 
@@ -50,7 +50,7 @@ def analyze(req: AnalyzeRequest) -> dict:
 @router.post("/apply")
 def apply(req: ApplyRequest) -> dict:
     try:
-        return service.apply_import(text=req.text, topics=req.topics, source_ai=req.source_ai, use_type=req.use_type, scope=req.scope, topic_focus=req.topic_focus, prompt_text=req.prompt_text, force=req.force)
+        return saving.apply_import(text=req.text, topics=req.topics, source_ai=req.source_ai, use_type=req.use_type, scope=req.scope, topic_focus=req.topic_focus, prompt_text=req.prompt_text, force=req.force)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -58,11 +58,11 @@ def apply(req: ApplyRequest) -> dict:
 @router.post("/{batch_id}/undo")
 def undo(batch_id: int) -> dict:
     try:
-        return service.undo_import(batch_id)
+        return saving.undo_import(batch_id)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.get("")
 def list_imports() -> list[dict]:
-    return service.latest_imports()
+    return saving.latest_imports()

@@ -12,6 +12,9 @@ class LearnerConfig:
     habit_threshold: int
     review_gap_days: list[int]
     session_minutes: dict[str, int]
+    block_minutes: int = 15
+    max_block_minutes: int = 25
+    passages_per_topic: int = 6
 
 
 def _config_path() -> Path:
@@ -29,4 +32,7 @@ def load_learner_config(path: Path | None = None) -> LearnerConfig:
         habit_threshold=int(data.get("habit_threshold", 5)),
         review_gap_days=[int(x) for x in gaps],
         session_minutes={str(k): int(v) for k, v in session.items()},
+        block_minutes=int(data.get("block_minutes", 15)),
+        max_block_minutes=int(data.get("max_block_minutes", 25)),
+        passages_per_topic=int(data.get("passages_per_topic", 6)),
     )

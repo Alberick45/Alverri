@@ -1,0 +1,89 @@
+# Other study tools you can hand topics to. Edit prompts, add tools or add new things to make.
+max_pages_per_topic = 30
+
+# the order to use them in, by what the planner says you are doing with the topic
+[steps]
+learn = ["summary", "sketch", "video", "quiz"]
+recall = ["flashcards", "quiz"]
+practice = ["exam", "quiz"]
+research = ["summary", "mindmap"]
+do = ["summary", "quiz"]
+
+[[make]]
+id = "summary"
+label = "Summary"
+where = "Studio > Reports > Study guide, or paste the prompt in chat."
+prompt = "Summarise {topics} using only the attached files. Give the big idea, the key terms in plain words, each method step by step with one worked example, and the common mistakes. Put the page number beside each point."
+
+[[make]]
+id = "sketch"
+label = "Sketch"
+where = "Studio > Infographic > choose the Sketch Note style, and paste the prompt as the focus."
+prompt = "Draw one sketch-note page on {topics}: how the ideas connect, the steps of each method and one small worked example. Use only the attached files."
+
+[[make]]
+id = "mindmap"
+label = "Mind map"
+where = "Studio > Mind Map. In a chat app, paste the prompt."
+prompt = "Make a mind map of {topics} from the attached files: main ideas, then what belongs under each, and how they link."
+
+[[make]]
+id = "slides"
+label = "Slides"
+where = "Studio > Slide Deck (download as PowerPoint or PDF). In a chat app, paste the prompt."
+prompt = "Make a slide deck that teaches {topics} to a classmate, using only the attached files: one idea per slide, a worked example, and a last slide of questions. Note the page for each slide."
+
+[[make]]
+id = "video"
+label = "Video"
+where = "Studio > Video Overview, and paste the prompt where it asks what to focus on."
+prompt = "Explain {topics} to someone seeing it for the first time. Walk through one worked example from the files slowly."
+
+[[make]]
+id = "audio"
+label = "Audio"
+where = "Studio > Audio Overview, and paste the prompt where it asks what to focus on."
+prompt = "Discuss {topics}: why it matters, how the method works, and where students usually go wrong."
+
+[[make]]
+id = "sheet"
+label = "PDF sheet"
+where = "Paste the prompt in chat, then print the answer to PDF."
+prompt = "Make a two-page revision sheet on {topics} from the attached files only: definitions, formulas, steps and one solved example, with page numbers."
+
+[[make]]
+id = "flashcards"
+label = "Flashcards"
+where = "Studio > Flashcards. In a chat app, paste the prompt."
+prompt = "Make flashcards on {topics} from the attached files. Mix definitions, steps and why-questions. Show one front at a time and wait for my answer."
+
+[[make]]
+id = "exam"
+label = "Exam practice"
+where = "Paste the prompt in chat."
+prompt = "Set me three exam-style problems on {topics} based on the attached files. Give one at a time, wait for my working, then mark it and point to the page I should reread."
+
+[[make]]
+id = "quiz"
+label = "Quiz me"
+where = "Studio > Quiz, or paste the prompt in chat."
+prompt = """You are quizzing me on: {topics}.
+Use only the files I attach. Ask one question at a time and wait for my answer.
+Check my answer against the files, tell me the page, then ask the next one. Start with recall, then harder application questions.
+When I say stop, list each topic with a score out of 100 and what I got wrong."""
+
+[[apps]]
+name = "NotebookLM (Gemini Notebook)"
+url = "https://notebook.google.com"
+
+[[apps]]
+name = "ChatGPT"
+url = "https://chatgpt.com"
+
+[[apps]]
+name = "Claude"
+url = "https://claude.ai"
+
+[[apps]]
+name = "Gemini"
+url = "https://gemini.google.com"

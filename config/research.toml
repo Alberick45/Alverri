@@ -1,0 +1,69 @@
+# Research help: prompts for any AI, search links and writing guides. Edit or add your own.
+# In prompts, {question} and {draft} are filled from the board. In search links, {q} is your question.
+
+# added to prompts whose answers you paste back into the board
+reply_format = """End your reply with these lines, one item per line, so I can paste it into my planner:
+SOURCE: title | authors separated by ; | year | journal or venue | link
+FINDING: one claim in a sentence | number of the SOURCE it came from
+Only list sources you are sure exist, and leave a part empty rather than guess it."""
+
+[[prompts]]
+label = "Sharpen my question"
+reply = false
+text = "My research question is: {question}. Point out what is vague or too broad, then offer three sharper versions and what evidence each would need."
+
+[[prompts]]
+label = "Find sources"
+reply = true
+text = "Help me research: {question}. Suggest the best papers, books and official pages to read, say why each matters, and give me search words that will find more."
+
+[[prompts]]
+label = "Read a paper"
+reply = true
+text = "I am attaching a paper for my question: {question}. Summarise its method, main results and limits, with page numbers, and say what it does not answer."
+
+[[prompts]]
+label = "Plan the write-up"
+reply = false
+text = "My research question is: {question}. Give me an outline for the write-up, what belongs in each section, and a short checklist for the literature review and method."
+
+[[prompts]]
+label = "Check my draft"
+reply = false
+text = "My research question is: {question}. Review the draft below for unclear claims, claims with no source, weak structure and missing limits. Do not rewrite it, tell me what to fix.\n\n{draft}"
+
+[[searches]]
+name = "Google Scholar"
+url = "https://scholar.google.com/scholar?q={q}"
+
+[[searches]]
+name = "Semantic Scholar"
+url = "https://www.semanticscholar.org/search?q={q}"
+
+[[searches]]
+name = "arXiv"
+url = "https://arxiv.org/search/?query={q}&searchtype=all"
+
+[[searches]]
+name = "PubMed"
+url = "https://pubmed.ncbi.nlm.nih.gov/?term={q}"
+
+[[guides]]
+name = "Writing a literature review (Purdue OWL)"
+url = "https://owl.purdue.edu/owl/research_and_citation/conducting_research/writing_a_literature_review.html"
+
+[[guides]]
+name = "Literature reviews (UNC Writing Center)"
+url = "https://writingcenter.unc.edu/tips-and-tools/literature-reviews/"
+
+[[guides]]
+name = "Academic Phrasebank (Manchester)"
+url = "https://www.phrasebank.manchester.ac.uk/"
+
+[[guides]]
+name = "Systematic review reporting (PRISMA)"
+url = "https://www.prisma-statement.org/"
+
+[[guides]]
+name = "Learn LaTeX in 30 minutes (Overleaf)"
+url = "https://www.overleaf.com/learn/latex/Learn_LaTeX_in_30_minutes"

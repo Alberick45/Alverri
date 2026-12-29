@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { SceneBanner } from "../../components/SceneBanner";
+import { StudyElsewhere } from "./StudyElsewhere";
 
 type Activity = { id: number; type: string; topic_id: number | null; topic_title?: string | null; minutes: number; reason: string; status: string; date: string };
 type Plan = { date: string; minutes_available: number; items: Activity[] };
@@ -59,7 +61,6 @@ export function TodayPage() {
     <div className="page">
       <header className="page-header reveal">
         <div>
-          <div className="page-kicker"><span className="kicker-dot" />Your day, planned with care</div>
           <h1 className="page-title">Today</h1>
           <p className="page-sub">
             A calm plan that adapts to you. Each activity has a reason, so you always know why it matters.
@@ -75,7 +76,8 @@ export function TodayPage() {
 
       <SceneBanner />
 
-      <div className="today-layout" style={{ marginTop: 24 }}>
+      <div className="today-layout">
+        <div className="stack">
         <section className="panel reveal d2">
           <div className="panel-header">
             <div>
@@ -105,12 +107,13 @@ export function TodayPage() {
                 <div className="activity-time">{a.minutes} min</div>
                 <div style={{ flex: 1 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4, flexWrap: "wrap" }}>
-                    <div className="activity-title">{a.topic_title || "Topic"}</div>
+                    <div className="activity-title">{a.topic_title || "Your own plan"}</div>
                     <span className={`tag ${a.type === "recall" ? "recall" : a.type === "research" ? "research" : a.type === "practice" ? "practice" : "learn"}`}>{typeLabel[a.type] || a.type}</span>
                     {a.status === "done" && <span className="tag practice">Done</span>}
                   </div>
                   <p className="activity-reason">{a.reason}</p>
                 </div>
+                {a.topic_id && a.status !== "done" && <Link className="btn-primary" to={`/study?topicId=${a.topic_id}`}>Start</Link>}
                 <button className="btn-ghost" type="button" onClick={() => markDone(a.id)} disabled={a.status === "done"}>
                   {a.status === "done" ? "Done" : "Mark done"}
                 </button>
@@ -118,6 +121,8 @@ export function TodayPage() {
             ))}
           </div>
         </section>
+        <StudyElsewhere version={plan} />
+        </div>
 
         <div className="stack">
           <section className="panel reveal d3">

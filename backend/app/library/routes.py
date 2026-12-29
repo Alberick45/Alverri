@@ -1,10 +1,10 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from . import service
+from . import folders, service
 from .picker import pick_folder
 
 router = APIRouter(prefix="/api/library", tags=["library"])
@@ -31,6 +31,25 @@ class StatusRequest(BaseModel):
 @router.get("/folders")
 def list_folders() -> list[dict]:
     return service.list_folders()
+
+
+class HiddenRequest(BaseModel):
+    path: str = Field(min_length=1)
+    hidden: bool
+
+
+@router.get("/tree")
+def folder_tree() -> dict:
+    return folders.folder_tree()
+
+
+@router.post("/hidden")
+def set_hidden(payload: HiddenRequest) -> dict:
+    try:
+        folders.set_hidden(payload.path, payload.hidden)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {"status": "ok"}
 
 
 @router.post("/folders/pick")

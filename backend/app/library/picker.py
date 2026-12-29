@@ -46,3 +46,14 @@ def pick_folder() -> str | None:
             path = (proc.stdout or "").strip()
             return path or None
     return None
+
+
+def pick_file(pattern: str = "Zip files (*.zip)|*.zip") -> str | None:
+    """Native file picker on Windows; elsewhere the user pastes the path."""
+    if not sys.platform.startswith("win"):
+        return None
+    script = ("Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.OpenFileDialog; "
+              f"$d.Filter = '{pattern}'; "
+              "if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.FileName }")
+    proc = subprocess.run(["powershell", "-NoProfile", "-STA", "-Command", script], capture_output=True, text=True)
+    return (proc.stdout or "").strip() or None

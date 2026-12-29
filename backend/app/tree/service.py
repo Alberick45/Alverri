@@ -4,6 +4,8 @@ import sqlite3
 from typing import Any
 
 from ..db import connect
+from ..planner.config import load_learner_config
+from ..quiz import service as quiz_service
 
 
 def _row(r: sqlite3.Row | None) -> dict[str, Any] | None:
@@ -129,14 +131,24 @@ def unlink_topics(parent_id: int, child_id: int) -> None:
 def get_tree() -> dict[str, Any]:
     with connect() as conn:
         topics = [dict(r) for r in conn.execute(
-            """SELECT t.id, t.title, t.kind, t.course_id, c.title AS course_title, COALESCE(c.status,'active') AS course_status
+            """SELECT t.id, t.title, t.kind, t.course_id, t.status, c.title AS course_title, COALESCE(c.status,'active') AS course_status
                FROM topic t LEFT JOIN course c ON c.id = t.course_id
                WHERE COALESCE(c.status,'active') NOT IN ('archived','deleted')
-               ORDER BY t.title COLLATE NOCASE"""
+               ORDER BY t.id"""
         ).fetchall()]
         links = [dict(r) for r in conn.execute("SELECT parent_id, child_id FROM topic_link").fetchall()]
 
-    by_id: dict[int, dict[str, Any]] = {t["id"]: {**t, "children_ids": [], "parent_ids": []} for t in topics}
+    hidden = [t for t in topics if t["status"] in ("archived", "deleted")]
+    progress = quiz_service.progress_map()
+    solid_at = load_learner_config().advanced_above
+    for t in topics:
+        p = progress.get(t["id"])
+        t["mastery"] = p["mastery"] if p else None
+        if t["status"] == "done" or (p and p["mastery"] >= solid_at):
+            t["stage"] = "solid"
+        else:
+            t["stage"] = "learning" if p else "not_started"
+    by_id: dict[int, dict[str, Any]] = {t["id"]: {**t, "children_ids": [], "parent_ids": []} for t in topics if t["status"] not in ("archived", "deleted")}
     for link in links:
         p, c = link["parent_id"], link["child_id"]
         if p in by_id and c in by_id:
@@ -145,9 +157,19 @@ def get_tree() -> dict[str, Any]:
 
     # stable order
     for t in by_id.values():
-        t["children_ids"].sort(key=lambda i: by_id[i]["title"].lower())
-        t["parent_ids"].sort(key=lambda i: by_id[i]["title"].lower())
+        t["children_ids"].sort()  # order added, which is book order for topics read from a file
+        t["parent_ids"].sort()
 
     roots = [t for t in by_id.values() if not t["parent_ids"]]
-    roots.sort(key=lambda t: t["title"].lower())
-    return {"topics": list(by_id.values()), "links": links, "roots": roots}
+    return {"topics": list(by_id.values()), "links": links, "roots": roots, "hidden": hidden}
+
+
+def set_topic_status(topic_id: int, status: str) -> dict[str, Any]:
+    if status not in ("active", "done", "archived", "deleted"):
+        raise ValueError("Invalid status")
+    with connect() as conn:
+        if not _topic_exists(conn, topic_id):
+            raise ValueError("Topic not found")
+        conn.execute("UPDATE topic SET status=? WHERE id=?", (status, topic_id))
+        conn.commit()
+    return {"id": topic_id, "status": status}

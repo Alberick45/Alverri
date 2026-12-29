@@ -1,6 +1,6 @@
-﻿import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
-import { BrainIcon, ImportIcon, LibraryIcon, StudyIcon, TodayIcon, TreeIcon } from "./Icons";
+import { BrainIcon, ImportIcon, LibraryIcon, ResearchIcon, StudyIcon, TodayIcon, TreeIcon } from "./Icons";
 import { SnowLayer } from "./SnowLayer";
 
 type Health = "pending" | "ok" | "error";
@@ -11,6 +11,7 @@ const navItems = [
   { to: "/library", label: "Library", icon: LibraryIcon, end: false },
   { to: "/import", label: "Import conversations", icon: ImportIcon, end: false },
   { to: "/study", label: "Study room", icon: StudyIcon, end: false },
+  { to: "/research", label: "Research board", icon: ResearchIcon, end: false },
   { to: "/brain", label: "My brain", icon: BrainIcon, end: false },
 ];
 
@@ -53,9 +54,6 @@ export function Layout() {
     if (location.pathname !== "/tree") navigate("/tree");
     setTimeout(() => window.dispatchEvent(new CustomEvent("alverri:add", { detail: { kind } })), location.pathname !== "/tree" ? 180 : 0);
   }
-
-  const statusLabel =
-    health === "ok" ? "Backend connected" : health === "error" ? "Backend offline" : "Connecting...";
 
   return (
     <div className="app-shell">
@@ -101,9 +99,7 @@ export function Layout() {
 
       <main className="main">
         <div className="topbar reveal">
-          <div className="topbar-left">
-            <span className="topbar-greeting">A calm place to learn</span>
-          </div>
+          <div />
           <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
             <div className="add-menu-wrap" ref={addRef}>
               <button className="btn-primary add-menu-btn" type="button" aria-haspopup="menu" aria-expanded={addOpen} onClick={() => setAddOpen((v) => !v)}>+ Add</button>
@@ -116,10 +112,12 @@ export function Layout() {
                 </div>
               )}
             </div>
-            <div className="pill" role="status" aria-live="polite" title="Frontend to backend health check">
-              <span className={"status-dot " + (health === "ok" ? "ok" : health === "error" ? "err" : "pending")} />
-              <span>{statusLabel}</span>
-            </div>
+            {health === "error" && (
+              <div className="pill" role="status">
+                <span className="status-dot err" />
+                <span>Backend offline. Start Alverri with run-dev.cmd.</span>
+              </div>
+            )}
           </div>
         </div>
         <Outlet />

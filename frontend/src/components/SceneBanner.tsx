@@ -74,9 +74,8 @@ export function SceneBanner() {
         {active === "exams" && <div className="exam-sparkles"><span /><span /><span /></div>}
       </div>
       <div className="scene-copy">
-        <div className="hero-kicker">Your learning world</div>
         <h2 className="hero-title" style={{ marginBottom: 6 }}>{label[active]}</h2>
-        <p className="hero-body">A calm space that adapts to your season and rhythm. Keep going, one small step at a time.</p>
+        <details className="scene-settings"><summary>Scene settings</summary>
         <div className="scene-controls">
           <label className="scene-control"><span>Scene</span>
             <select className="input scene-input" value={scene} onChange={(e) => setScene(e.target.value as Scene)}>
@@ -90,6 +89,7 @@ export function SceneBanner() {
           <label className="scene-check"><input type="checkbox" checked={reduced} onChange={(e) => setReduced(e.target.checked)} /> Reduced motion</label>
           {reduced && <span className="scene-motion-note">Animations paused (reduced motion)</span>}
         </div>
+        </details>
       </div>
     </div>
   );

@@ -5,6 +5,7 @@ from datetime import date, datetime
 from typing import Any
 
 from ..db import connect
+from ..quiz import service as quiz_service
 from .config import load_learner_config
 
 
@@ -28,7 +29,7 @@ def _parse_date(value: str | None) -> date | None:
     return datetime.strptime(value, "%Y-%m-%d").date()
 
 
-def compute_states(topics: list[dict[str, Any]], attempts: list[dict[str, Any]], credits_by_course: dict[int, float], cfg, today: date) -> list[TopicState]:
+def compute_states(topics: list[dict[str, Any]], attempts: list[dict[str, Any]], credits_by_course: dict[int, float], cfg, today: date, next_reviews: dict[int, str] | None = None) -> list[TopicState]:
     by_topic: dict[int, list[dict[str, Any]]] = {}
     for a in attempts:
         by_topic.setdefault(int(a["topic_id"]), []).append(a)
@@ -52,6 +53,10 @@ def compute_states(topics: list[dict[str, Any]], attempts: list[dict[str, Any]],
             else:
                 gap = cfg.review_gap_days[min(4, len(cfg.review_gap_days) - 1)]
             due = (today - last).days >= gap
+        # the Study room saves the next review date; use it so both screens agree
+        saved = (next_reviews or {}).get(tid)
+        if saved:
+            due = today >= _parse_date(saved)
         states.append(TopicState(
             id=tid, title=str(t["title"]), kind=str(t.get("kind") or "school"),
             course_id=t.get("course_id"),
@@ -76,41 +81,23 @@ def _activity_for(state: TopicState, today: date) -> tuple[str, str]:
     return ("practice", f"Keep {state.title} fresh with a quick practice session.")
 
 
-def build_plan(topics: list[dict[str, Any]], attempts: list[dict[str, Any]], credits_by_course: dict[int, float], minutes_available: int, today: date, cfg=None) -> list[dict[str, Any]]:
+def build_plan(topics: list[dict[str, Any]], attempts: list[dict[str, Any]], credits_by_course: dict[int, float], minutes_available: int, today: date, cfg=None, next_reviews: dict[int, str] | None = None) -> list[dict[str, Any]]:
     cfg = cfg or load_learner_config()
-    states = compute_states(topics, attempts, credits_by_course, cfg, today)
+    states = compute_states(topics, attempts, credits_by_course, cfg, today, next_reviews)
     candidates = [s for s in states if s.weak or s.due or s.is_new] or states[:]
-    candidates.sort(key=lambda s: (_priority(s), s.title.lower()), reverse=True)
-
-    plan: list[dict[str, Any]] = []
+    candidates.sort(key=lambda s: s.id)
+    candidates.sort(key=_priority, reverse=True)
     remaining = max(0, int(minutes_available))
-    block = 15 if remaining >= 30 else 10
-    min_block = 10
+    if not candidates or remaining <= 0:
+        return []
 
-    i = 0
-    while remaining >= min_block and candidates and i < len(candidates) * 4:
-        s = candidates[i % len(candidates)]
-        if plan and plan[-1]["topic_id"] == s.id and len(candidates) > 1:
-            i += 1
-            continue
-        minutes = min(block, remaining)
-        if minutes < min_block:
-            break
+    # each topic appears once; spare time is shared, up to the longest useful block
+    count = max(1, min(len(candidates), remaining // cfg.block_minutes))
+    minutes = min(cfg.max_block_minutes, remaining // count)
+    plan: list[dict[str, Any]] = []
+    for s in candidates[:count]:
         activity_type, reason = _activity_for(s, today)
         plan.append({"type": activity_type, "topic_id": s.id, "topic_title": s.title, "minutes": minutes, "reason": reason, "status": "planned", "date": today.isoformat()})
-        remaining -= minutes
-        i += 1
-
-    if not plan and states and minutes_available > 0:
-        s = candidates[0]
-        activity_type, reason = _activity_for(s, today)
-        plan.append({"type": activity_type, "topic_id": s.id, "topic_title": s.title, "minutes": min(minutes_available, 10), "reason": reason, "status": "planned", "date": today.isoformat()})
-
-    total = sum(p["minutes"] for p in plan)
-    if total > minutes_available and plan:
-        plan[-1]["minutes"] -= (total - minutes_available)
-        if plan[-1]["minutes"] <= 0:
-            plan.pop()
     return plan
 
 
@@ -120,6 +107,7 @@ def _fetch_inputs():
             """SELECT t.id, t.title, t.kind, t.course_id, c.credits AS course_credits
                FROM topic t LEFT JOIN course c ON c.id=t.course_id
                WHERE COALESCE(c.status,'active') NOT IN ('done','archived','deleted')
+                 AND t.status NOT IN ('archived','deleted')
                ORDER BY t.title COLLATE NOCASE"""
         ).fetchall()]
         attempts = [dict(r) for r in conn.execute("SELECT id, topic_id, score, seconds, date FROM attempt ORDER BY date, id").fetchall()]
@@ -129,6 +117,10 @@ def _fetch_inputs():
         if t.get("course_id") is not None and t.get("course_credits") is not None:
             credits_by_course[int(t["course_id"])] = float(t["course_credits"])
     return topics, attempts, credits_by_course
+
+
+def _next_reviews() -> dict[int, str]:
+    return {tid: p["next_review_date"] for tid, p in quiz_service.progress_map().items() if p["next_review_date"]}
 
 
 def _save_plan(today: date, plan: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -146,15 +138,11 @@ def _save_plan(today: date, plan: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def get_or_create_today_plan(today: date, minutes_available: int) -> list[dict[str, Any]]:
     with connect() as conn:
-        rows = [dict(r) for r in conn.execute(
-            """SELECT a.id, a.type, a.topic_id, a.minutes, a.reason, a.status, a.date, t.title AS topic_title
-               FROM activity a LEFT JOIN topic t ON t.id=a.topic_id WHERE a.date = ? ORDER BY a.id""",
-            (today.isoformat(),),
-        ).fetchall()]
-    if rows:
-        return rows
+        planned_before = conn.execute("SELECT 1 FROM activity WHERE date = ?", (today.isoformat(),)).fetchone()
+    if planned_before:
+        return list_activities(today.isoformat())
     topics, attempts, credits_by_course = _fetch_inputs()
-    plan = build_plan(topics, attempts, credits_by_course, minutes_available, today)
+    plan = build_plan(topics, attempts, credits_by_course, minutes_available, today, next_reviews=_next_reviews())
     return _save_plan(today, plan)
 
 
@@ -162,9 +150,14 @@ def reshuffle_today_plan(today: date, minutes_available: int) -> list[dict[str, 
     with connect() as conn:
         conn.execute("DELETE FROM activity WHERE date = ? AND status = 'planned'", (today.isoformat(),))
         conn.commit()
+    done = list_activities(today.isoformat())
+    done_topics = {a["topic_id"] for a in done}
     topics, attempts, credits_by_course = _fetch_inputs()
-    plan = build_plan(topics, attempts, credits_by_course, minutes_available, today)
-    return _save_plan(today, plan)
+    topics = [t for t in topics if t["id"] not in done_topics]
+    left = minutes_available - sum(a["minutes"] for a in done)
+    plan = build_plan(topics, attempts, credits_by_course, left, today, next_reviews=_next_reviews())
+    _save_plan(today, plan)
+    return list_activities(today.isoformat())
 
 
 def mark_done(activity_id: int) -> dict[str, Any] | None:
@@ -210,7 +203,9 @@ def list_activities(date_str: str) -> list[dict[str, Any]]:
     with connect() as conn:
         rows = conn.execute(
             """SELECT a.id, a.type, a.topic_id, a.minutes, a.reason, a.status, a.date, t.title AS topic_title
-               FROM activity a LEFT JOIN topic t ON t.id=a.topic_id WHERE a.date=? ORDER BY a.id""",
+               FROM activity a LEFT JOIN topic t ON t.id=a.topic_id
+               WHERE a.date=? AND (a.status='done' OR COALESCE(t.status,'active') NOT IN ('archived','deleted'))
+               ORDER BY a.id""",
             (date_str,),
         ).fetchall()
         return [dict(r) for r in rows]

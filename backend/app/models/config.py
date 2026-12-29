@@ -9,6 +9,8 @@ import tomllib
 class ProviderConfig:
     name: str
     model: str = ""
+    num_ctx: int = 8192
+    timeout_seconds: int = 600
 
 
 @dataclass(frozen=True)
@@ -30,7 +32,7 @@ def load_models_config(path: Path | None = None) -> ModelsConfig:
     data = tomllib.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
     def prov(key: str) -> ProviderConfig:
         section = data.get(key, {}) if isinstance(data.get(key), dict) else {}
-        return ProviderConfig(name=key, model=str(section.get("model", "") or ""))
+        return ProviderConfig(name=key, model=str(section.get("model", "") or ""), num_ctx=int(section.get("num_ctx", 8192)), timeout_seconds=int(section.get("timeout_seconds", 600)))
     return ModelsConfig(
         provider=str(data.get("provider", "fake")),
         local_only=bool(data.get("local_only", True)),

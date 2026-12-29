@@ -121,4 +121,13 @@ def export_all() -> dict[str, Any]:
             "attempts": all_rows("attempt"),
             "explanations": all_rows("explanation"),
             "habits": all_rows("habit"),
+            "topic_notes": all_rows("topic_note"),
+            "topic_questions": all_rows("topic_question"),
+            "topic_links_saved": all_rows("topic_link_ref"),
+            "topic_research": all_rows("topic_research_item"),
+            "topic_sources": all_rows("topic_source"),
+            "practice": all_rows("practice_check"),
+            "research_boards": all_rows("research_board"),
+            "research_sources": all_rows("research_source"),
+            "research_findings": all_rows("research_finding"),
         }

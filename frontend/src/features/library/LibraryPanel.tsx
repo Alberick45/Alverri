@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { FolderTree } from "./FolderTree";
 
 type Folder = { id: number; path: string; added_at: string };
 type Resource = { id: number; path_or_url: string; title: string; hash: string; status: string; indexed_at: string; folder_id: number; folder_path?: string; relative_path?: string; ext?: string };
@@ -33,7 +34,7 @@ export function LibraryPanel() {
   const [err, setErr] = useState<string | null>(null);
 
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [pickerFolder, setPickerFolder] = useState<number | "all">("all");
+  const [pickerFolder, setPickerFolder] = useState("all");
   const [pickerQuery, setPickerQuery] = useState("");
   const [pickerTypes, setPickerTypes] = useState<string[]>([]);
   const [pickerSort, setPickerSort] = useState<"name" | "folder">("folder");
@@ -62,6 +63,7 @@ export function LibraryPanel() {
       } else if (st.status === "done") {
         setMsg(`Index complete: scanned ${st.scanned}, indexed ${st.indexed}, skipped ${st.skipped}, removed ${st.removed}.`);
         await refresh();
+        await api("/api/tree/organise/known", { method: "POST" }).catch(() => {}); // new files of courses you have
         return;
       } else if (st.status === "error") {
         throw new Error(st.error || "Indexing failed");
@@ -162,6 +164,7 @@ export function LibraryPanel() {
       for (const resourceId of selectedIds) {
         if (linkTopicId) await api("/api/library/links", { method: "POST", body: JSON.stringify({ topic_id: Number(linkTopicId), resource_id: resourceId }) });
         if (linkCourseId) await api("/api/library/course-links", { method: "POST", body: JSON.stringify({ course_id: Number(linkCourseId), resource_id: resourceId }) });
+        if (linkCourseId) await api(`/api/tree/organise/linked?course_id=${Number(linkCourseId)}&resource_id=${resourceId}`, { method: "POST" });
       }
       setMsg(`Linked ${selectedIds.length} file${selectedIds.length === 1 ? "" : "s"}.`);
       setSelectedIds([]);
@@ -202,7 +205,7 @@ export function LibraryPanel() {
 
   const visibleResources = useMemo(() => {
     let items = [...resources];
-    if (pickerFolder !== "all") items = items.filter((r) => r.folder_id === pickerFolder);
+    if (pickerFolder !== "all") items = items.filter((r) => r.path_or_url.startsWith(`${pickerFolder}\\`) || r.path_or_url.startsWith(`${pickerFolder}/`));
     if (pickerTypes.length > 0) items = items.filter((r) => pickerTypes.includes((r.ext || "").toLowerCase()));
     const q = pickerQuery.trim().toLowerCase();
     if (q) items = items.filter((r) => (r.title || "").toLowerCase().includes(q) || (r.relative_path || "").toLowerCase().includes(q));
@@ -249,22 +252,8 @@ export function LibraryPanel() {
             <p className="empty-note">Alverri only reads files in folders you add. It never modifies your notes.</p>
           </form>
 
-          <div className="list-block">
-            <div className="list-title">Folders</div>
-            {folders.length === 0 ? <p className="empty-note">No folders added yet.</p> : folders.map((f) => (
-              <div className="row" key={f.id}>
-                <div style={{ minWidth: 0 }}>
-                  <div className="row-title" style={{ wordBreak: "break-all" }}>{f.path}</div>
-                  <div className="row-sub">{countByFolder.get(f.id) || 0} files · Added {new Date(f.added_at).toLocaleString()}</div>
-                </div>
-                <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                  <button className="btn-ghost" type="button" onClick={() => { setPickerFolder(f.id); setPickerOpen(true); }}>Choose files</button>
-                  <button className="btn-ghost" type="button" onClick={() => reindex(f.id)} disabled={busy}>Reindex</button>
-                  <button className="btn-danger" type="button" onClick={() => removeFolder(f.id, f.path)}>Delete</button>
-                </div>
-              </div>
-            ))}
-          </div>
+          <FolderTree version={resources} busy={busy} onReindex={reindex} onRemove={removeFolder} onChange={refresh}
+            onChoose={(folder) => { setPickerFolder(folder); setPickerOpen(true); }} />
         </div>
 
         <div className="stack">
@@ -348,7 +337,7 @@ export function LibraryPanel() {
                   <span>All folders</span><span className="picker-count">{resources.length}</span>
                 </button>
                 {folders.map((f) => (
-                  <button key={f.id} type="button" className={`picker-folder ${pickerFolder === f.id ? "active" : ""}`} onClick={() => setPickerFolder(f.id)}>
+                  <button key={f.id} type="button" className={`picker-folder ${pickerFolder === f.path ? "active" : ""}`} onClick={() => setPickerFolder(f.path)}>
                     <span style={{ wordBreak: "break-all", textAlign: "left" }}>{f.path}</span>
                     <span className="picker-count">{countByFolder.get(f.id) || 0}</span>
                   </button>

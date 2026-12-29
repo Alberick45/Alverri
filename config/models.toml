@@ -3,7 +3,9 @@ provider = "fake"        # fake | ollama | anthropic | gemini
 local_only = true        # true blocks online providers
 
 [ollama]
-model = ""               # a model you have pulled
+model = "llama3:latest"  # a model you have pulled
+num_ctx = 8192           # words the model can hold at once
+timeout_seconds = 600    # CPU-only machines are slow
 [anthropic]
 model = ""               # copy the current ID from the provider's docs
 [gemini]

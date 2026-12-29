@@ -1,9 +1,10 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from . import service
+from ..library import outline
+from . import from_file, organise, service
 
 router = APIRouter(prefix="/api/tree", tags=["tree"])
 
@@ -65,6 +66,69 @@ def create_topic(payload: TopicCreate) -> dict:
         return service.create_topic(payload.title, payload.kind, payload.course_id)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.patch("/topics/{topic_id}/status")
+def set_topic_status(topic_id: int, payload: StatusUpdate) -> dict:
+    try:
+        return service.set_topic_status(topic_id, payload.status)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+class FromFile(BaseModel):
+    course_id: int | None = None
+    entries: list[dict]
+
+
+@router.get("/from-file/{resource_id}")
+def preview_from_file(resource_id: int) -> dict:
+    try:
+        data = outline.read_outline(resource_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    known = from_file.existing_names()
+    for e in data["entries"]:
+        e["exists"] = from_file.norm_topic_name(e["title"]) in known
+    return data
+
+
+@router.post("/from-file/{resource_id}", status_code=201)
+def add_from_file(resource_id: int, payload: FromFile) -> dict:
+    try:
+        return from_file.add_from_file(resource_id, payload.course_id, payload.entries)
+    except (ValueError, KeyError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+class Organise(BaseModel):
+    groups: list[dict]
+
+
+@router.get("/organise")
+def organise_preview() -> dict:
+    return {"groups": organise.pending(), "status": organise.status()}
+
+
+@router.get("/organise/status")
+def organise_status() -> dict:
+    return organise.status()
+
+
+@router.post("/organise", status_code=202)
+def organise_start(payload: Organise) -> dict:
+    return organise.start_groups(payload.groups)
+
+
+@router.post("/organise/known", status_code=202)
+def organise_known() -> dict:
+    return organise.start_known()
+
+
+@router.post("/organise/linked", status_code=202)
+def organise_linked(course_id: int, resource_id: int) -> dict:
+    organise.read_linked(course_id, resource_id)
+    return organise.status()
 
 
 @router.post("/links", status_code=201)

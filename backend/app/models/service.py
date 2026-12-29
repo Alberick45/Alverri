@@ -24,7 +24,7 @@ def _build_adapter() -> Adapter:
     if provider == "fake":
         return FakeAdapter()
     if provider == "ollama":
-        return OllamaAdapter(model=cfg.ollama.model)
+        return OllamaAdapter(model=cfg.ollama.model, num_ctx=cfg.ollama.num_ctx, timeout=cfg.ollama.timeout_seconds)
     if provider == "gemini":
         return GeminiAdapter(model=cfg.gemini.model, api_key=os.environ.get("GEMINI_API_KEY", ""))
     if provider == "anthropic":

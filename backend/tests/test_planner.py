@@ -46,3 +46,10 @@ def test_build_plan_respects_session_minutes():
 def test_build_plan_empty_topics():
     plan = build_plan([], [], {}, minutes_available=30, today=date(2026, 5, 25))
     assert plan == []
+
+
+def test_each_topic_is_planned_once():
+    topics = [{"id": i, "title": f"T{i}", "kind": "school", "course_id": None} for i in (1, 2)]
+    plan = build_plan(topics, [], {}, minutes_available=60, today=date(2026, 5, 25))
+    assert sorted(p["topic_id"] for p in plan) == [1, 2]
+    assert all(p["minutes"] == 25 for p in plan)
