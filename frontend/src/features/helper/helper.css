@@ -1,0 +1,33 @@
+/* room so the helper button never covers the end of a page */
+.main { padding-bottom: 100px; }
+
+.text-link { color: var(--primary); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
+.helper-button {
+  position: fixed; right: 20px; bottom: 20px; z-index: 900;
+  width: 64px; height: 64px; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 3px solid var(--card); background: var(--card); box-shadow: var(--shadow-float);
+  transition: transform var(--transition);
+}
+.helper-button:hover, .helper-button:focus-visible { transform: translateY(-3px) scale(1.05); }
+.helper-button img { width: 100%; height: 100%; border-radius: 50%; display: block; }
+
+.helper-panel {
+  position: fixed; right: 20px; bottom: 96px; z-index: 900;
+  width: min(390px, calc(100vw - 32px)); height: min(540px, calc(100dvh - 120px));
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--card); border: 1px solid var(--outline-var); border-radius: var(--radius-card); box-shadow: var(--shadow-float);
+}
+.helper-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--outline-var); }
+.helper-head img { width: 34px; height: 34px; border-radius: 50%; }
+.helper-head strong { flex: 1; font-family: var(--font-display); }
+.helper-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.helper-turn { display: flex; flex-direction: column; gap: 8px; }
+.helper-asked { align-self: flex-end; max-width: 85%; padding: 8px 12px; border-radius: var(--radius-md); background: var(--primary); color: var(--on-primary); font-size: 14px; }
+.helper-answer { background: var(--surface-low); border-radius: var(--radius-md); padding: 10px 12px; font-size: 14px; line-height: 1.55; }
+.helper-answer p + p { margin-top: 6px; }
+.helper-answer button { margin-top: 10px; }
+.helper-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: var(--ink-muted); }
+.helper-chips button { cursor: pointer; text-align: left; }
+.helper-ask { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--outline-var); }
+.helper-ask .input { flex: 1; min-width: 0; }

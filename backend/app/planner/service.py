@@ -146,6 +146,16 @@ def get_or_create_today_plan(today: date, minutes_available: int) -> list[dict[s
     return _save_plan(today, plan)
 
 
+def preview_today_plan(today: date) -> list[dict[str, Any]]:
+    """Today's plan without saving one, so a reminder never fixes the plan before you open the app."""
+    saved = list_activities(today.isoformat())
+    if saved:
+        return saved
+    minutes = load_learner_config().session_minutes.get("senior_high", 40)
+    topics, attempts, credits_by_course = _fetch_inputs()
+    return build_plan(topics, attempts, credits_by_course, int(minutes), today, next_reviews=_next_reviews())
+
+
 def reshuffle_today_plan(today: date, minutes_available: int) -> list[dict[str, Any]]:
     with connect() as conn:
         conn.execute("DELETE FROM activity WHERE date = ? AND status = 'planned' AND picked = 0", (today.isoformat(),))

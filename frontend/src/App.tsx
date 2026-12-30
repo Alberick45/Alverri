@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { BackupPage } from "./features/backup/BackupPage";
 import { HelpPage } from "./features/help/HelpPage";
+import { RemindersPage } from "./features/reminders/RemindersPage";
 import { TodayPage } from "./features/today/TodayPage";
 import { TreePage } from "./features/tree/TreePage";
 import { StudyPage } from "./features/study/StudyPage";
@@ -21,6 +22,7 @@ export function App() {
         <Route path="/study" element={<StudyPage />} />
         <Route path="/research" element={<ResearchPage />} />
         <Route path="/brain" element={<BrainPage />} />
+        <Route path="/reminders" element={<RemindersPage />} />
         <Route path="/backup" element={<BackupPage />} />
         <Route path="/help" element={<HelpPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -37,7 +37,13 @@ prompt = "Make a slide deck that teaches {topics} to a classmate, using only the
 id = "video"
 label = "Video"
 where = "Studio > Video Overview, and paste the prompt where it asks what to focus on."
-prompt = "Explain {topics} to someone seeing it for the first time. Walk through one worked example from the files slowly."
+prompt = """Explain {topics} to someone seeing it for the first time, using only the attached files.
+1. Open with one question or surprising fact that makes them want the answer.
+2. Say what problem this solves before any method.
+3. Walk through one worked example slowly, saying why each step is done, not only what.
+4. Say what to show on screen at each step: a sketch, a table or a graph.
+5. Point out the mistake most people make.
+6. End with one question for the viewer to try."""
 
 [[make]]
 id = "audio"
@@ -67,7 +73,26 @@ prompt = "Set me three exam-style problems on {topics} based on the attached fil
 id = "interactive"
 label = "Interactive page"
 where = "Paste the prompt in Claude or ChatGPT, then paste the code it gives into Saved answers on the topic."
-prompt = "Make an interactive, animated page that teaches {topics} using only the attached files. Give it to me as one self-contained HTML file: all CSS and JavaScript inside it, no external links, libraries or images."
+prompt = """Make an interactive, animated page that teaches {topics}, using only the attached files.
+Show me a short plan first and wait for my go-ahead. It should have:
+1. The idea, shown with a moving picture or diagram.
+2. One worked example I step through with Back and Next. Never skip a step: show where every table, line and number comes from.
+3. A turn for me: I fill in values or choose the next step and am told if it is right, and why.
+4. Three practice questions with hidden answers.
+Then give me one self-contained HTML file: all CSS and JavaScript inside it, no external links, libraries, fonts or images. It must fit the width of its box, work at about 500 pixels high and run smoothly on an ordinary laptop."""
+
+[[make]]
+id = "scene3d"
+label = "3D scene"
+where = "Paste the prompt in Claude or ChatGPT, then paste the code it gives into Saved answers on the topic."
+prompt = """Build an interactive 3D scene that shows how {topics} works, using only the attached files. Only use 3D if it helps to understand; if a flat diagram is clearer, say so and make that instead.
+One self-contained HTML file using the browser's own WebGL or canvas. No Three.js or any other library, no external links or images: it runs with no internet.
+Work in stages and show me each before going on:
+1. Shapes built from code (procedural modelling), with labels naming each part.
+2. Materials with clear colours and varied roughness so parts are easy to tell apart.
+3. Soft lighting and simple shadows so depth reads well.
+4. Controls: drag to orbit, a button to play the process step by step, and a sentence explaining each step.
+Keep it smooth on a mid-range laptop. If an effect is too heavy, use a cheaper one and tell me."""
 
 [[make]]
 id = "quiz"

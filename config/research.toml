@@ -32,6 +32,16 @@ label = "Check my draft"
 reply = false
 text = "My research question is: {question}. Review the draft below for unclear claims, claims with no source, weak structure and missing limits. Do not rewrite it, tell me what to fix.\n\n{draft}"
 
+[[prompts]]
+label = "Research ideas"
+reply = false
+text = "I am interested in: {question}. Give me 10 original research or project ideas around it. For each: the problem it solves and for whom, what is new about it, what data or tools I would need, the first three steps, and a smaller version I could test first. Say which ones are likely to have been done already."
+
+[[prompts]]
+label = "Plan a project or start-up"
+reply = false
+text = "Turn this into a plan: {question}. Cover the problem and why it matters, who it is for, what makes it different, how it could earn money if it should, how to reach the first users, tools and workflow, and a budget and timeline with milestones. State your assumptions, mark every figure that is a guess, and end with the cheapest way to test whether anyone wants it."
+
 [[searches]]
 name = "Google Scholar"
 url = "https://scholar.google.com/scholar?q={q}"

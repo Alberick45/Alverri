@@ -15,6 +15,8 @@ from .models.routes import router as models_router
 from .notes.routes import router as notes_router
 from .planner.routes import router as planner_router
 from .quiz.routes import router as quiz_router
+from .reminders import service as reminders
+from .reminders.routes import router as reminders_router
 from .handoff.routes import router as handoff_router
 from .vault.routes import router as vault_router
 from .webstudy import worker as web_worker
@@ -39,6 +41,7 @@ app.add_middleware(
 def on_startup() -> None:
     apply_migrations()
     web_worker.start()
+    reminders.resync_in_background()
 
 
 @app.on_event("shutdown")
@@ -60,6 +63,7 @@ app.include_router(backup_router)
 app.include_router(notes_router)
 app.include_router(web_router)
 app.include_router(samples_router)
+app.include_router(reminders_router)
 
 
 @app.get("/api/health")

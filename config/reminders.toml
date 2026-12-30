@@ -1,0 +1,15 @@
+# Daily study reminders (Windows notifications).
+# The notification's heading depends on the time it actually appears.
+
+app_id = "Alverri.Planner"
+task_folder = "\\Alverri\\"
+protocol = "alverri"
+
+# before noon_hour it is morning; before evening_hour it is afternoon; later it is evening
+noon_hour = 12
+evening_hour = 17
+
+[titles]
+morning = "Good morning. Time to learn"
+afternoon = "Afternoon study time"
+evening = "Good evening. Time to learn"

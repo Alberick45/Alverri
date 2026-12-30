@@ -1,0 +1,7 @@
+-- 013 : daily study reminders
+CREATE TABLE IF NOT EXISTS reminder (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  time TEXT NOT NULL,
+  days TEXT NOT NULL,
+  enabled INTEGER NOT NULL DEFAULT 1
+);

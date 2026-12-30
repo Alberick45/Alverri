@@ -8,7 +8,9 @@ A study and research planner that runs on your own computer. No account, no host
 3. Double-click `setup.bat` once. This needs internet to fetch the Python packages.
 4. Double-click `start.bat`. Alverri opens at http://127.0.0.1:8000. Keep that window open while you use it.
 
-The **Help** page inside the app explains each screen.
+To ask a question, press the little creature at the bottom right of any page (it works offline and answers questions about using the app). Its **Full guide** link explains each screen.
+
+**Every day:** open **Reminders**, press **Add to desktop** for an icon, and set the times you want to learn.
 
 ## What it does
 - **Today:** a short plan with a reason for each item. Pick your own topic for the day; reshuffling keeps it.
@@ -21,6 +23,7 @@ The **Help** page inside the app explains each screen.
   - **Other tools:** prompts and page packs to upload to NotebookLM, ChatGPT, Claude or Gemini yourself.
 - **Research board:** sources, findings and drafts, with `.tex` and `.bib` export.
 - **Import conversations:** bring back notes from AI chats.
+- **Reminders:** Windows notifications at your study times, showing what is next; they work while Alverri is closed.
 - **Backup & restore:** one zip with everything the app stores.
 
 None of the built-in practice uses AI.
@@ -40,6 +43,7 @@ It listens on 127.0.0.1 only and refuses requests addressed to any other name.
 
 ## Limits
 - Made and tested on Windows 11.
+- Reminders add tasks to Windows Task Scheduler (folder `Alverri`). Remove your reminders in the app before deleting the Alverri folder.
 - Web lessons are matched by words, so some miss. Remove those that do.
 - The graph and table tools handle `<=` limits only.
 - Scanned PDFs without selectable text cannot be read.

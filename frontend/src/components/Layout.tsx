@@ -1,7 +1,8 @@
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
-import { BackupIcon, BrainIcon, HelpIcon, ImportIcon, LibraryIcon, ResearchIcon, StudyIcon, TodayIcon, TreeIcon } from "./Icons";
+import { BackupIcon, BrainIcon, ImportIcon, LibraryIcon, ReminderIcon, ResearchIcon, StudyIcon, TodayIcon, TreeIcon } from "./Icons";
 import { SnowLayer } from "./SnowLayer";
+import { Helper } from "../features/helper/Helper";
 
 type Health = "pending" | "ok" | "error";
 
@@ -13,8 +14,8 @@ const navItems = [
   { to: "/study", label: "Study room", icon: StudyIcon, end: false },
   { to: "/research", label: "Research board", icon: ResearchIcon, end: false },
   { to: "/brain", label: "My brain", icon: BrainIcon, end: false },
+  { to: "/reminders", label: "Reminders", icon: ReminderIcon, end: false },
   { to: "/backup", label: "Backup & restore", icon: BackupIcon, end: false },
-  { to: "/help", label: "Help", icon: HelpIcon, end: false },
 ];
 
 export function Layout() {
@@ -103,7 +104,7 @@ export function Layout() {
         <div className="topbar reveal">
           <div />
           <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-            <div className="add-menu-wrap" ref={addRef}>
+            {location.pathname !== "/help" && <div className="add-menu-wrap" ref={addRef}>
               <button className="btn-primary add-menu-btn" type="button" aria-haspopup="menu" aria-expanded={addOpen} onClick={() => setAddOpen((v) => !v)}>+ Add</button>
               {addOpen && (
                 <div className="add-menu" role="menu" aria-label="Add">
@@ -113,7 +114,7 @@ export function Layout() {
                   <button role="menuitem" type="button" className="add-menu-item" onClick={() => triggerAdd("note")}>Note</button>
                 </div>
               )}
-            </div>
+            </div>}
             {health === "error" && (
               <div className="pill" role="status">
                 <span className="status-dot err" />
@@ -124,6 +125,8 @@ export function Layout() {
         </div>
         <Outlet />
       </main>
+
+      <Helper onAddTopic={() => triggerAdd("topic")} />
     </div>
   );
 }
