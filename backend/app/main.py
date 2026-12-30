@@ -25,7 +25,7 @@ from .research.routes import router as research_router
 from .samples.routes import router as samples_router
 from .tree.routes import router as tree_router
 
-app = FastAPI(title="Alverri API", version="0.2.0")
+app = FastAPI(title="Alverri API", version="0.3.0")
 
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts.split(","))
 app.add_middleware(
