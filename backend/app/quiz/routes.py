@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from ..imports import content
-from . import practice, service
+from . import practice, service, topic_prompt
 
 router = APIRouter(prefix="/api/study", tags=["study"])
 
@@ -13,6 +13,26 @@ class AttemptRequest(BaseModel):
     topic_id: int
     score: float = Field(ge=0, le=100)
     seconds: int = Field(default=0, ge=0)
+
+
+class Reply(BaseModel):
+    text: str = Field(max_length=100000)
+
+
+@router.get("/prompt/{topic_id}")
+def get_prompt(topic_id: int) -> dict:
+    try:
+        return {"prompt": topic_prompt.prompt(topic_id)}
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
+@router.post("/prompt/{topic_id}")
+def paste_reply(topic_id: int, payload: Reply) -> list[dict]:
+    try:
+        return topic_prompt.paste(topic_id, payload.text)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.get("/topics")

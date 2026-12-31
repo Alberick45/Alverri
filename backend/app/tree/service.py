@@ -16,7 +16,7 @@ def list_courses(include_hidden: bool = False) -> list[dict[str, Any]]:
     with connect() as conn:
         q = "SELECT id, title, credits, COALESCE(status,'active') AS status FROM course"
         if not include_hidden:
-            q += " WHERE COALESCE(status,'active') NOT IN ('archived','deleted')"
+            q += " WHERE COALESCE(status,'active') NOT IN ('archived','deleted','research')"
         q += " ORDER BY title COLLATE NOCASE"
         rows = conn.execute(q).fetchall()
         return [dict(r) for r in rows]
@@ -33,8 +33,31 @@ def create_course(title: str, credits: float = 0) -> dict[str, Any]:
         return dict(row)
 
 
+def list_topics_by_course() -> dict[int, int]:
+    """How many topics each course holds."""
+    with connect() as conn:
+        return {r["course_id"]: r["n"] for r in conn.execute("SELECT course_id, COUNT(*) AS n FROM topic WHERE course_id IS NOT NULL GROUP BY course_id")}
+
+
+def uncoursed_topics() -> list[dict[str, Any]]:
+    with connect() as conn:
+        return [dict(r) for r in conn.execute("SELECT id, title, kind FROM topic WHERE course_id IS NULL AND status NOT IN ('archived','deleted')")]
+
+
+def place_topic(topic_id: int, course_id: int | None, kind: str) -> None:
+    with connect() as conn:
+        conn.execute("UPDATE topic SET course_id=?, kind=? WHERE id=?", (course_id, kind, topic_id))
+        conn.commit()
+
+
+def set_course_credits(course_id: int, credits: float) -> None:
+    with connect() as conn:
+        conn.execute("UPDATE course SET credits=? WHERE id=?", (max(0.0, min(30.0, credits)), course_id))
+        conn.commit()
+
+
 def set_course_status(course_id: int, status: str) -> dict[str, Any]:
-    allowed = {"active", "done", "archived", "deleted"}
+    allowed = {"active", "done", "archived", "deleted", "research"}
     if status not in allowed:
         raise ValueError("Invalid status")
     with connect() as conn:
@@ -51,7 +74,7 @@ def list_topics() -> list[dict[str, Any]]:
     with connect() as conn:
         rows = conn.execute(
             """
-            SELECT t.id, t.title, t.kind, t.course_id, c.title AS course_title, COALESCE(c.status,'active') AS course_status
+            SELECT t.id, t.title, CASE WHEN c.status='research' THEN 'research' ELSE t.kind END AS kind, CASE WHEN c.status='research' THEN NULL ELSE t.course_id END AS course_id, CASE WHEN c.status='research' THEN NULL ELSE c.title END AS course_title, CASE WHEN c.status='research' THEN 'active' ELSE COALESCE(c.status,'active') END AS course_status
             FROM topic t LEFT JOIN course c ON c.id = t.course_id
             ORDER BY t.title COLLATE NOCASE
             """
@@ -131,7 +154,7 @@ def unlink_topics(parent_id: int, child_id: int) -> None:
 def get_tree() -> dict[str, Any]:
     with connect() as conn:
         topics = [dict(r) for r in conn.execute(
-            """SELECT t.id, t.title, t.kind, t.course_id, t.status, c.title AS course_title, COALESCE(c.status,'active') AS course_status
+            """SELECT t.id, t.title, CASE WHEN c.status='research' THEN 'research' ELSE t.kind END AS kind, CASE WHEN c.status='research' THEN NULL ELSE t.course_id END AS course_id, t.status, CASE WHEN c.status='research' THEN NULL ELSE c.title END AS course_title, CASE WHEN c.status='research' THEN 'active' ELSE COALESCE(c.status,'active') END AS course_status
                FROM topic t LEFT JOIN course c ON c.id = t.course_id
                WHERE COALESCE(c.status,'active') NOT IN ('archived','deleted')
                ORDER BY t.id"""

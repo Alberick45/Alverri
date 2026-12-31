@@ -3,7 +3,7 @@ import { BackupIcon, BrainIcon, ImportIcon, LibraryIcon, ReminderIcon, ResearchI
 export const navGroups = [
   { label: "Learn", items: [
     { to: "/", label: "Today", icon: TodayIcon },
-    { to: "/timetable", label: "Timetable", icon: ReminderIcon },
+    { to: "/timetable", label: "My plan", icon: ReminderIcon },
     { to: "/study", label: "Study room", icon: StudyIcon },
     { to: "/quiz", label: "My courses", icon: BrainIcon },
     { to: "/tree", label: "Knowledge tree", icon: TreeIcon },
@@ -15,6 +15,7 @@ export const navGroups = [
     { to: "/import", label: "Import conversations", icon: ImportIcon },
   ] },
   { label: "Setup", items: [
+    { to: "/settings", label: "Settings", icon: BackupIcon },
     { to: "/reminders", label: "Reminders", icon: ReminderIcon },
     { to: "/backup", label: "Backup & restore", icon: BackupIcon },
   ] },

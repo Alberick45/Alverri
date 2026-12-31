@@ -1,0 +1,771 @@
+# Ghana's public universities: programmes and course outlines, each with where it came from.
+# Where a list is empty the learner types their own. More can be added from a CSV on the My courses page.
+year_starts_month = 8
+
+[[university]]
+name = "University of Mines and Technology"
+programmes = ["Mining Engineering", "Minerals Engineering", "Mechanical Engineering", "Electrical and Electronic Engineering", "Renewable Energy Engineering", "Telecommunication Engineering", "Cyber Security", "Computer Science and Engineering", "Information Systems and Technology", "Mathematics", "Statistical Data Science", "Robotics Engineering and Artificial Intelligence", "Logistics and Transport Management", "Economics and Industrial Organisation", "Finance and Data Science", "Geomatic Engineering", "Geological Engineering", "Spatial Planning", "Environmental and Safety Engineering", "Land Administration and Information Systems", "Petroleum Engineering", "Natural Gas Engineering", "Petroleum Geosciences and Engineering", "Petroleum Refining and Petrochemical Engineering", "Chemical Engineering"]
+source = "https://umat.edu.gh/programmes-undergraduate-tarkwa-campus"
+note = "Tarkwa campus"
+
+[[university]]
+name = "University for Development Studies"
+programmes = ["Nursing", "Psychiatry Nursing", "Midwifery", "Community Nutrition", "Public Health", "Health Information Management", "Agriculture Technology", "Agribusiness", "Family and Consumer Sciences", "Food Science and Technology", "Food Systems", "Agricultural Science (B.Ed.)", "Biodiversity Conservation", "Ecotourism and Hospitality Management", "Natural Resources Management", "Environmental Management and Sustainability", "Forest Resources Conservation and Management", "Economics", "Aquaculture and Fisheries Science", "Political Science", "History", "Accounting", "Banking and Finance", "Finance and Economics", "Marketing", "Human Resource Management", "Business Information Systems", "Procurement and Supply Chain Management", "Public Administration"]
+source = "https://uds.edu.gh/logmein/uploads/documents/Undergraduate_Programmes-2025-2026-Academic-Year.pdf"
+note = "Part of the list only"
+
+[[university]]
+name = "University of Education, Winneba"
+programmes = ["English Education"]
+source = "https://uew.edu.gh/english/course-structure"
+note = "One department's outline"
+
+[[university]]
+name = "University of Ghana"
+programmes = []
+
+[[university]]
+name = "Kwame Nkrumah University of Science and Technology"
+programmes = ["Agricultural Engineering", "Industrial Engineering"]
+
+[[university]]
+name = "University of Cape Coast"
+programmes = []
+
+[[university]]
+name = "University of Energy and Natural Resources"
+programmes = []
+
+[[university]]
+name = "University of Health and Allied Sciences"
+programmes = []
+
+[[university]]
+name = "University of Professional Studies, Accra"
+programmes = []
+
+[[university]]
+name = "Ghana Institute of Management and Public Administration"
+programmes = []
+
+[[university]]
+name = "Accra Technical University"
+programmes = []
+
+[[university]]
+name = "Kumasi Technical University"
+programmes = []
+
+[[university]]
+name = "Takoradi Technical University"
+programmes = []
+
+[[university]]
+name = "Ho Technical University"
+programmes = []
+
+[[university]]
+name = "Cape Coast Technical University"
+programmes = []
+
+[[university]]
+name = "Koforidua Technical University"
+programmes = ["BTech Computer Science"]
+
+[[university]]
+name = "Sunyani Technical University"
+programmes = []
+
+[[university]]
+name = "Tamale Technical University"
+programmes = []
+
+[[university]]
+name = "Bolgatanga Technical University"
+programmes = []
+
+[[outline]]
+university = "University of Education, Winneba"
+programme = "English Education"
+level = "Level 100"
+semester = 1
+note = "From the department's page (2019), without credit hours."
+courses = [
+  ["ENG 111: Introduction to Poetry and Drama", 0, true],
+  ["ENG 112: Introduction to English Language Studies", 0, true],
+  ["GPD 111: Communication Skills", 0, true],
+  ["EDCR 121: Educational Technology", 0, true],
+  ["GPD 113: ICT", 0, true],
+  ["LIT 111: Introduction to Literature", 0, true],
+  ["LNG 111: Introduction to Linguistics", 0, true],
+  ["LNGm 122en: Language Situation and Planning", 0, false],
+  ["FRC 111: French Language I: Structure and Usage", 0, false],
+]
+
+[[outline]]
+university = "University of Education, Winneba"
+programme = "English Education"
+level = "Level 100"
+semester = 2
+note = "From the department's page (2019), without credit hours."
+courses = [
+  ["ENG 121: Modern English Structure and Usage I", 0, true],
+  ["ENG 122: Phonetics and Phonology of English", 0, true],
+  ["ENG 124: The Use of English", 0, true],
+  ["ENG 123: Introduction to Literature (The Novel)", 0, true],
+  ["EDCR 111En: Philosophy of Education, School Curriculum, Social Change and National Development", 0, true],
+  ["LNGm 121en: Introduction to Phonetics and Phonology", 0, false],
+  ["LNGm 122D: Linguistics Theory: Morphology and Syntax", 0, false],
+  ["FRC 121: French Language II: Structure and Usage", 0, false],
+  ["FRC 124: Introduction to Phonetics and Phonology in French", 0, false],
+]
+
+[[outline]]
+university = "University of Education, Winneba"
+programme = "English Education"
+level = "Level 200"
+semester = 1
+note = "From the department's page (2019), without credit hours."
+courses = [
+  ["ENG 231: Modern English Structure and Usage II", 0, true],
+  ["ENG 233: Advanced Composition", 0, true],
+  ["ENG 234: Survey of African Literature", 0, true],
+  ["LNG 231: Introduction to Semantic Theory and Translation", 0, true],
+  ["GPDR 233: Introduction to Special Education", 0, true],
+  ["EDCR 232: Principles and Practice of Teacher Education", 0, true],
+  ["LNGm 232en: Theory of Translation", 0, false],
+  ["FRC 231: French Language III: Structure and Usage", 0, false],
+]
+
+[[outline]]
+university = "University of Education, Winneba"
+programme = "English Education"
+level = "Level 200"
+semester = 2
+note = "From the department's page (2019), without credit hours."
+courses = [
+  ["ENG 232: Spoken English", 0, true],
+  ["ENG 241: Varieties of English", 0, true],
+  ["ENG 242: Studies in Shakespeare", 0, true],
+  ["ENG 243: Ghanaian Literature", 0, true],
+  ["PEN 241: Teaching English Language at JHS and SHS", 0, true],
+  ["EDCR 241: Psychology of Human Development and Learning", 0, true],
+  ["LNGm 241en: Theories of Language Acquisition", 0, false],
+  ["FRC 241: French Language IV: Structure and Usage", 0, false],
+  ["FRC 242: Textual Analysis and Oral Expression", 0, false],
+]
+
+[[outline]]
+university = "University of Education, Winneba"
+programme = "English Education"
+level = "Level 300"
+semester = 1
+note = "From the department's page (2019), without credit hours."
+courses = [
+  ["ENG 352: Studies in Poetry and Drama", 0, true],
+  ["ENG 354: Modern English Structure and Usage III", 0, true],
+  ["ENG 353: Linguistic Application in English", 0, true],
+  ["PEN 351: Teaching Literature", 0, true],
+  ["PEN 352: Textbook Production, Adaptation and Evaluation", 0, true],
+  ["GPDR 351EN: Research Methods", 0, true],
+  ["EDCR 242: Trends in Education and School Management in Ghana", 0, true],
+  ["LNGm 351En: Introduction to Sociolinguistics", 0, false],
+  ["LNGm 352En: Introduction to Pragmatics", 0, false],
+  ["FRC 351: French Language and Semiotic1", 0, false],
+  ["FRC354: French Phonetics and Orthography", 0, false],
+]
+
+[[outline]]
+university = "University of Education, Winneba"
+programme = "English Education"
+level = "Level 300"
+semester = 2
+note = "From the department's page (2019), without credit hours."
+courses = [
+  ["EDP 361EN: On-Campus Teaching Practice", 0, true],
+  ["ENG 362: Stylistics", 0, true],
+  ["ENG 361: Literature of the African Diaspora", 0, true],
+  ["ENG 363: Theory and Practice of Criticism", 0, true],
+  ["ENG 364: Introduction to Children's Literature", 0, true],
+  ["ENG 365: Creative Writing", 0, true],
+  ["EDCR 351: Guidance and Counselling in Education", 0, true],
+  ["EDCR 361: Measurement, Evaluation and Statistics in Education", 0, true],
+  ["LNGm 361En: Discourse Analysis", 0, false],
+  ["LNGm 363En: Language and Culture", 0, false],
+  ["FRC 361: French Language and Semiotics II", 0, false],
+  ["FRC 362: Essay Writing and Textual Analysis", 0, false],
+]
+
+[[outline]]
+university = "University of Education, Winneba"
+programme = "English Education"
+level = "Level 400"
+semester = 1
+note = "From the department's page (2019), without credit hours."
+courses = [
+  ["GPD 471en: School Internship", 0, true],
+  ["GPD 472en: Research Project", 0, true],
+]
+
+[[outline]]
+university = "University of Education, Winneba"
+programme = "English Education"
+level = "Level 400"
+semester = 2
+note = "From the department's page (2019), without credit hours."
+courses = [
+  ["GPD 481EN: Post-Internship Seminar", 0, true],
+  ["ENG 481: Modern English Structure and Usage IV", 0, true],
+  ["ENG 482: Post-Colonial Literature", 0, true],
+]
+
+[[outline]]
+university = "Kwame Nkrumah University of Science and Technology"
+programme = "Agricultural Engineering"
+level = "Level 100"
+semester = 1
+note = "Read from the department's page on 31 December 2026."
+source = "https://agriceng.knust.edu.gh/undergraduate/agricultural-engineering"
+courses = [
+  ["MATHS 151: Algebra", 4, true],
+  ["ME 159: Technical Drawing", 3, true],
+  ["ENGL 157: Communication Skills I", 2, true],
+  ["MSE 153: Principles of Material Science I", 2, true],
+  ["EE 151: Applied Electricity", 3, true],
+  ["ME 195: Engineering Technology", 2, true],
+  ["AE 153: Agric. Meteorology & Climatology", 2, true],
+  ["AE 155: Agro-Environmental Management", 2, false],
+]
+
+[[outline]]
+university = "Kwame Nkrumah University of Science and Technology"
+programme = "Agricultural Engineering"
+level = "Level 100"
+semester = 2
+note = "Read from the department's page on 31 December 2026."
+source = "https://agriceng.knust.edu.gh/undergraduate/agricultural-engineering"
+courses = [
+  ["MATHS 152: Calculus With Algebra", 4, true],
+  ["AE 162: Basic Agriculture", 2, true],
+  ["ME 160: Engineering Drawing", 3, true],
+  ["ENGL 158: Communication Skills II", 2, true],
+  ["EE 152: Basic Electronics", 3, true],
+  ["ME 162: Basic Mechanics", 3, true],
+  ["AE 158: Intro. to Information Technology", 2, true],
+  ["ME 196: Engineering Technology II", 1, true],
+]
+
+[[outline]]
+university = "Kwame Nkrumah University of Science and Technology"
+programme = "Agricultural Engineering"
+level = "Level 200"
+semester = 1
+note = "Read from the department's page on 31 December 2026."
+source = "https://agriceng.knust.edu.gh/undergraduate/agricultural-engineering"
+courses = [
+  ["MATHS 251: Differential Equations", 4, true],
+  ["ENGL 263: Literature in English I", 1, true],
+  ["ME 259: Applications of Computer Graphics", 2, true],
+  ["AE 251: Fluid Mechanics", 3, true],
+  ["ME 255: Strength of Materials I", 3, true],
+  ["AE 265: Thermodynamics", 3, true],
+  ["AE 295: Mechanical Engineering Lab I", 1, true],
+]
+
+[[outline]]
+university = "Kwame Nkrumah University of Science and Technology"
+programme = "Agricultural Engineering"
+level = "Level 200"
+semester = 2
+note = "Read from the department's page on 31 December 2026."
+source = "https://agriceng.knust.edu.gh/undergraduate/agricultural-engineering"
+courses = [
+  ["MATHS 252: Calculus with Several Variables", 4, true],
+  ["ENGL 264: Literature in English II", 1, true],
+  ["ME 282: Principles of Material Science II", 3, true],
+  ["ME 262: Theory of Machines", 3, true],
+  ["GE 286: Principles of Land Surveying", 4, true],
+  ["EE 251: Electrical Engineering Machines", 3, true],
+  ["ME 296: Mechanical Engineering Lab II", 1, true],
+]
+
+[[outline]]
+university = "Kwame Nkrumah University of Science and Technology"
+programme = "Agricultural Engineering"
+level = "Level 300"
+semester = 1
+note = "Read from the department's page on 31 December 2026."
+source = "https://agriceng.knust.edu.gh/undergraduate/agricultural-engineering"
+courses = [
+  ["MATHS 351: Numerical Analysis", 2, true],
+  ["AE 351: Soil & Water Engineering I", 3, true],
+  ["AE 353: Agricultural Materials Handling", 3, true],
+  ["ME 355: Strength of Materials II", 3, true],
+  ["ME 365: Thermodynamics II", 3, true],
+  ["ME 373: Machine Design I", 3, true],
+]
+
+[[outline]]
+university = "Kwame Nkrumah University of Science and Technology"
+programme = "Agricultural Engineering"
+level = "Level 300"
+semester = 2
+note = "Read from the department's page on 31 December 2026."
+source = "https://agriceng.knust.edu.gh/undergraduate/agricultural-engineering"
+courses = [
+  ["AE 362: Soil Mechanics Application to Mechanisation", 2, true],
+  ["ME 366: Heat Transfer", 3, true],
+  ["ME 376: Introduction to CAD/CAM", 3, true],
+  ["AE 356: Farm Power & Machinery", 3, true],
+  ["AE 358: Renewable Energy Systems & Management", 3, true],
+  ["AE 360: Rural Engineering", 2, true],
+  ["ME 374: Machine Design II", 3, true],
+]
+
+[[outline]]
+university = "Kwame Nkrumah University of Science and Technology"
+programme = "Agricultural Engineering"
+level = "Level 400"
+semester = 1
+note = "Read from the department's page on 31 December 2026."
+source = "https://agriceng.knust.edu.gh/undergraduate/agricultural-engineering"
+courses = [
+  ["AE 451: Irrigation and Drainage", 3, true],
+  ["AE 471: Farm Structures", 3, true],
+  ["ME 491: Engineering Economy and Management", 3, true],
+  ["AE 453: Environment Control & Livestock Housing", 2, true],
+  ["AE 457: Crop Processing", 2, true],
+  ["AE 459: Advanced Farm Power & Machinery", 3, true],
+  ["AE 497: Project I", 1, false],
+]
+
+[[outline]]
+university = "Kwame Nkrumah University of Science and Technology"
+programme = "Agricultural Engineering"
+level = "Level 400"
+semester = 2
+note = "Read from the department's page on 31 December 2026."
+source = "https://agriceng.knust.edu.gh/undergraduate/agricultural-engineering"
+courses = [
+  ["AE 452: Soil & Water Engineering II", 3, true],
+  ["AE 482: Farm Machinery Design", 2, true],
+  ["AE 458: Crop Losses and their Control", 2, true],
+  ["AE 460: Maintenance and Repairs of Agricultural Machines", 2, true],
+  ["AE 464: Crop Storage & Storage Structures", 3, true],
+  ["ME 492: Entrepreneurship Development and Management", 2, true],
+  ["AE 497: Project II", 5, false],
+]
+
+[[outline]]
+university = "Kwame Nkrumah University of Science and Technology"
+programme = "Industrial Engineering"
+level = "Level 100"
+semester = 1
+note = "Read from the department's page on 31 December 2026."
+source = "https://mech.knust.edu.gh/undergraduate/bsc-industrial-engineering"
+courses = [
+  ["MATH 151: Algebra", 4, true],
+  ["ENGL 157: Communication Skills I", 2, true],
+  ["EE 151: Applied Electricity", 3, true],
+  ["CE 155: Environmental Studies", 2, true],
+  ["ME 159: Technical Drawing", 3, true],
+  ["ME 195: Engineering Technology", 2, true],
+  ["ME 157: Introduction to Information Technology", 2, true],
+]
+
+[[outline]]
+university = "Kwame Nkrumah University of Science and Technology"
+programme = "Industrial Engineering"
+level = "Level 100"
+semester = 2
+note = "Read from the department's page on 31 December 2026."
+source = "https://mech.knust.edu.gh/undergraduate/bsc-industrial-engineering"
+courses = [
+  ["MATH 152: Calculus with Analysis", 4, true],
+  ["ENGL 158: Communication Skills II", 2, true],
+  ["EE 152: Basic Electronics", 3, true],
+  ["ME 160: Engineering Drawing", 3, true],
+  ["ME 164: Statics of Solid Mechanics", 2, true],
+  ["ME 168: Computer Programming for Engineers", 2, true],
+  ["IE 152: First Year Design Project", 3, true],
+]
+
+[[outline]]
+university = "Kwame Nkrumah University of Science and Technology"
+programme = "Industrial Engineering"
+level = "Level 200"
+semester = 1
+note = "Read from the department's page on 31 December 2026."
+source = "https://mech.knust.edu.gh/undergraduate/bsc-industrial-engineering"
+courses = [
+  ["MATH 251: Differential Equations", 4, true],
+  ["ENGL 263: Literature in English I", 1, true],
+  ["ME 261: Dynamics of Solid Mechanics", 2, true],
+  ["ME 251: Introduction to Fluid Mechanics", 2, true],
+  ["ME 281: Engineering Materials I", 2, true],
+  ["ME 255: Strength of Materials I", 3, true],
+  ["ME 259: Applications of Computer Graphics", 3, true],
+  ["IE 251: Industrial Engineering Laboratory I", 2, true],
+]
+
+[[outline]]
+university = "Kwame Nkrumah University of Science and Technology"
+programme = "Industrial Engineering"
+level = "Level 200"
+semester = 2
+note = "Read from the department's page on 31 December 2026."
+source = "https://mech.knust.edu.gh/undergraduate/bsc-industrial-engineering"
+courses = [
+  ["MATH 252: Calculus with Several Variables", 4, true],
+  ["ENGL 264: Literature in English II", 1, true],
+  ["ME 270: Manufacturing Technology", 3, true],
+  ["ME 262: Mechanisms Synthesis and Analysis I", 3, true],
+  ["ME 252: Fluid Dynamics I", 2, true],
+  ["ME 266: Thermodynamics I", 2, true],
+  ["IE 252: Second Year Design Project", 2, true],
+  ["IE 254: Industrial Engineering Laboratory II", 1, true],
+]
+
+[[outline]]
+university = "Kwame Nkrumah University of Science and Technology"
+programme = "Industrial Engineering"
+level = "Level 300"
+semester = 1
+note = "Read from the department's page on 31 December 2026."
+source = "https://mech.knust.edu.gh/undergraduate/bsc-industrial-engineering"
+courses = [
+  ["MATH 353: Probability and Statistics", 2, true],
+  ["MATH 351: Numerical Methods", 2, true],
+  ["IE 363: Process Planning Systems", 2, true],
+  ["IE 365: Engineering Work Study", 2, true],
+  ["IE 351: Operations Research I", 2, true],
+  ["IE 364: Ethics, Contract and Prod. Liability Law", 2, true],
+  ["IE 355: Discrete Event Simulation", 3, true],
+  ["IE 357: Project Management", 2, true],
+]
+
+[[outline]]
+university = "Kwame Nkrumah University of Science and Technology"
+programme = "Industrial Engineering"
+level = "Level 300"
+semester = 2
+note = "Read from the department's page on 31 December 2026."
+source = "https://mech.knust.edu.gh/undergraduate/bsc-industrial-engineering"
+courses = [
+  ["IE 356: Logistics and Supply Chain Engineering", 2, true],
+  ["IE 354: Operations Research II", 2, true],
+  ["IE 356: Reliability Engineering", 3, true],
+  ["IE 358: Computer–aided Design and Mfg.", 3, true],
+  ["IE 360: Quality Assurance", 2, true],
+  ["IE 362: Industrial Engineering Lab III", 1, true],
+  ["IE 353: Supervised Industrial Work Experience", 1, true],
+  ["IE 366: Advanced Manufacturing Technology I", 3, true],
+]
+
+[[outline]]
+university = "Kwame Nkrumah University of Science and Technology"
+programme = "Industrial Engineering"
+level = "Level 400"
+semester = 1
+note = "Read from the department's page on 31 December 2026."
+source = "https://mech.knust.edu.gh/undergraduate/bsc-industrial-engineering"
+courses = [
+  ["ME 491: Engineering Economy and Mgmt.", 2, true],
+  ["IE 451: Facilities Design and Material Handling", 3, true],
+  ["IE 453: Industrial Engineering Lab IV", 1, true],
+  ["IE 455: Costing and Break-even Analysis", 2, true],
+  ["IE 457: Advanced Manufacturing Technology II", 3, true],
+  ["IE 459: Risk Analysis", 2, true],
+  ["IE 461: Industrial Safety and Mfg. Relations", 2, true],
+  ["IE 463: Final Year Project", 3, true],
+]
+
+[[outline]]
+university = "Kwame Nkrumah University of Science and Technology"
+programme = "Industrial Engineering"
+level = "Level 400"
+semester = 2
+note = "Read from the department's page on 31 December 2026."
+source = "https://mech.knust.edu.gh/undergraduate/bsc-industrial-engineering"
+courses = [
+  ["IE 452: Automation and Production Systems", 2, true],
+  ["IE 454: Production Planning & Control", 3, true],
+  ["ME 494: Maintenance Engineering", 3, true],
+  ["IE 456: Systems Integration", 1, true],
+  ["ME 492: Entrepreneurship", 2, true],
+  ["IE 458: Human Factors and Ergonomics", 3, true],
+  ["IE 460: Final Year Project", 5, true],
+]
+
+[[outline]]
+university = "Koforidua Technical University"
+programme = "BTech Computer Science"
+level = "Level 100"
+semester = 1
+note = "Read from the university's page on 31 December 2026."
+source = "https://ktu.edu.gh/programmes/btech-computer-science"
+courses = [
+  ["BCS 101: Introduction to Computer Science", 3, true],
+  ["BCS 103: Elements of Economic", 3, true],
+  ["BCS 105: Fundamental of Digital Electronic", 3, true],
+  ["BCS 107: Algebra", 3, true],
+  ["AFS 101: African Studies for Development", 2, true],
+  ["BCS 109: Computer Application", 3, true],
+  ["COS 101: Communication Skills", 2, true],
+]
+
+[[outline]]
+university = "Koforidua Technical University"
+programme = "BTech Computer Science"
+level = "Level 100"
+semester = 2
+note = "Read from the university's page on 31 December 2026."
+source = "https://ktu.edu.gh/programmes/btech-computer-science"
+courses = [
+  ["BCS 102: Computer Hardware and Maintenance", 3, true],
+  ["BCS 104: Programming with Python", 3, true],
+  ["BCS 106: Calculus", 3, true],
+  ["BCS 108: Discrete Mathematics", 3, true],
+  ["BCS 110: Principles of Business Management", 3, true],
+  ["BCS 112: Web Design and Development", 3, true],
+  ["BCS 102: Financial Accounting", 2, true],
+]
+
+[[outline]]
+university = "Koforidua Technical University"
+programme = "BTech Computer Science"
+level = "Level 200"
+semester = 1
+note = "Read from the university's page on 31 December 2026."
+source = "https://ktu.edu.gh/programmes/btech-computer-science"
+courses = [
+  ["BCS 201: Data Communications", 3, true],
+  ["BCS 203: Programming using C++", 3, true],
+  ["BCS 205: Introduction to Algorithms", 3, true],
+  ["BCS 207: Probability and Statistics", 3, true],
+  ["BCS 209: Computer Organization & Architecture", 3, true],
+  ["BCS 211: Information Systems", 3, true],
+  ["BCS 213: Numerical Methods and Analysis with MATLAB", 2, true],
+]
+
+[[outline]]
+university = "Koforidua Technical University"
+programme = "BTech Computer Science"
+level = "Level 200"
+semester = 2
+note = "Read from the university's page on 31 December 2026."
+source = "https://ktu.edu.gh/programmes/btech-computer-science"
+courses = [
+  ["BCS 202: Computer Networks", 3, true],
+  ["BCS 204: Data Structures", 3, true],
+  ["BCS 206: Theory of computation", 3, true],
+  ["BCS 208: System Analysis and Design", 3, true],
+  ["BCS 210: Object-Oriented Programming with Java", 3, true],
+  ["BCS 212: Operating System", 3, true],
+  ["INA 202: Industrial Attachment", 2, true],
+]
+
+[[outline]]
+university = "Koforidua Technical University"
+programme = "BTech Computer Science"
+level = "Level 300"
+semester = 1
+note = "Read from the university's page on 31 December 2026."
+source = "https://ktu.edu.gh/programmes/btech-computer-science"
+courses = [
+  ["BCS301: Database Concepts & Technologies", 3, true],
+  ["BCS303: Software Engineering", 3, true],
+  ["BCS307: Computer Graphics", 3, true],
+  ["BCS309: Research Methods", 3, true],
+  ["BCS311: Mobile Application Development", 3, true],
+  ["BCS313: Artificial Intelligence and Machine Learning", 3, true],
+  ["BCS 315: IT Entrepreneurship and Innovation", 2, true],
+]
+
+[[outline]]
+university = "Koforidua Technical University"
+programme = "BTech Computer Science"
+level = "Level 300"
+semester = 2
+note = "Read from the university's page on 31 December 2026."
+source = "https://ktu.edu.gh/programmes/btech-computer-science"
+courses = [
+  ["BCS 304: Database Management Systems", 3, true],
+  ["BCS 306: Distributed Systems", 3, true],
+  ["BCS 308: Computer & Information Security", 3, true],
+  ["BCS 310: Ethics in Computing", 2, true],
+  ["BCS 312: Graph Theory", 3, true],
+  ["BCS 314: Linux Operating System & Programming", 3, true],
+  ["BCS 316: Open Source and Technology", 3, true],
+]
+
+[[outline]]
+university = "Koforidua Technical University"
+programme = "BTech Computer Science"
+level = "Level 400"
+semester = 1
+note = "Read from the university's page on 31 December 2026."
+source = "https://ktu.edu.gh/programmes/btech-computer-science"
+courses = [
+  ["BCS 401: Industrial Placement", 6, true],
+  ["BCS 403: Industrial Practice and Technical Reporting", 6, true],
+  ["BCS 407: Industrial Experience Presentation", 3, true],
+]
+
+[[outline]]
+university = "Koforidua Technical University"
+programme = "BTech Computer Science"
+level = "Level 400"
+semester = 2
+note = "Read from the university's page on 31 December 2026."
+source = "https://ktu.edu.gh/programmes/btech-computer-science"
+courses = [
+  ["BCS410: Final Year Project Work", 6, true],
+  ["BCS402: Business Intelligence", 3, true],
+  ["BCS404: Computer Vision", 3, true],
+  ["BCS406: Electronic Commerce", 3, true],
+  ["BCS408: Cyber Security and Computer Forensic", 3, true],
+]
+
+[[outline]]
+university = "University of Mines and Technology"
+programme = "Computer Science and Engineering"
+level = "Level 100"
+semester = 1
+note = "Unchecked: from another AI's research of the department's page, undated and possibly old. No credit hours. Compare with your registration slip."
+source = "http://www1.umat.edu.gh/dw/ce/detailed-course-structure/"
+courses = [
+  ["CE 141: Basic French I", 0, true],
+  ["CE 151: Applied Electricity", 0, true],
+  ["CE 155: Technical Drawing", 0, true],
+  ["CE 157: Communication Skills I", 0, true],
+  ["CE 163: Procedural Programming with C++", 0, true],
+  ["CE 167: Basic Mechanics", 0, true],
+  ["CE 169: Linear Algebra", 0, true],
+  ["CE 171: Introduction to Computer Science and Engineering", 0, true],
+]
+
+[[outline]]
+university = "University of Mines and Technology"
+programme = "Computer Science and Engineering"
+level = "Level 100"
+semester = 2
+note = "Unchecked: from another AI's research of the department's page, undated and possibly old. No credit hours. Compare with your registration slip."
+source = "http://www1.umat.edu.gh/dw/ce/detailed-course-structure/"
+courses = [
+  ["CE 142: Basic French II", 0, true],
+  ["CE 156: Engineering Drawing", 0, true],
+  ["CE 158: Communication Skills II", 0, true],
+  ["CE 162: Circuit Theory", 0, true],
+  ["CE 164: Basic Electronics", 0, true],
+  ["CE 166: Calculus", 0, true],
+  ["CE 172: Digital Electronics", 0, true],
+]
+
+[[outline]]
+university = "University of Mines and Technology"
+programme = "Computer Science and Engineering"
+level = "Level 200"
+semester = 1
+note = "Unchecked: from another AI's research of the department's page, undated and possibly old. No credit hours. Compare with your registration slip."
+source = "http://www1.umat.edu.gh/dw/ce/detailed-course-structure/"
+courses = [
+  ["CE 251: Literature in English I", 0, true],
+  ["CE 261: Object-Oriented Programming with C++", 0, true],
+  ["CE 265: Differential Equations", 0, true],
+  ["CE 271: Digital Hardware Design", 0, true],
+  ["CE 273: Computer Graphics", 0, true],
+  ["CE 275: Discrete Mathematics", 0, true],
+  ["CE 277: Web Programming", 0, true],
+  ["CE 279: Database Systems", 0, true],
+]
+
+[[outline]]
+university = "University of Mines and Technology"
+programme = "Computer Science and Engineering"
+level = "Level 200"
+semester = 2
+note = "Unchecked: from another AI's research of the department's page, undated and possibly old. No credit hours. Compare with your registration slip."
+source = "http://www1.umat.edu.gh/dw/ce/detailed-course-structure/"
+courses = [
+  ["CE 252: Literature in English II", 0, true],
+  ["CE 256: Fieldtrip and Technical Report Writing I", 0, true],
+  ["CE 260: Mathematical Analysis", 0, true],
+  ["CE 270: Microprocessors and Microcontrollers", 0, true],
+  ["CE 272: Signals and Systems", 0, true],
+  ["CE 274: Programming with Java", 0, true],
+  ["CE 276: Software Engineering", 0, true],
+  ["CE 278: Embedded System Design I", 0, true],
+  ["CE 280: Advanced Database Systems", 0, true],
+]
+
+[[outline]]
+university = "University of Mines and Technology"
+programme = "Computer Science and Engineering"
+level = "Level 300"
+semester = 1
+note = "Unchecked: from another AI's research of the department's page, undated and possibly old. No credit hours. Compare with your registration slip."
+source = "http://www1.umat.edu.gh/dw/ce/detailed-course-structure/"
+courses = [
+  ["CE 361: Probability and Statistics", 0, true],
+  ["CE 363: Numerical Analysis", 0, true],
+  ["CE 365: Environmental Management", 0, true],
+  ["CE 371: Embedded System Design II", 0, true],
+  ["CE 373: Data Structures and Algorithms", 0, true],
+  ["CE 375: Operating Systems", 0, true],
+  ["CE 377: Software Development and Management", 0, true],
+  ["CE 379: Information Theory", 0, true],
+]
+
+[[outline]]
+university = "University of Mines and Technology"
+programme = "Computer Science and Engineering"
+level = "Level 300"
+semester = 2
+note = "Unchecked: from another AI's research of the department's page, undated and possibly old. No credit hours. Compare with your registration slip."
+source = "http://www1.umat.edu.gh/dw/ce/detailed-course-structure/"
+courses = [
+  ["CE 352: Public Relations", 0, true],
+  ["CE 356: Fieldtrip and Technical Report Writing II", 0, true],
+  ["CE 372: Information Security", 0, true],
+  ["CE 374: Data Communication", 0, true],
+  ["CE 376: Computer Architecture and Organisation", 0, true],
+  ["CE 378: Simulation and Modelling", 0, true],
+  ["CE 380: Programming with C#", 0, true],
+  ["CE 382: Human Computer Interaction", 0, true],
+]
+
+[[outline]]
+university = "University of Mines and Technology"
+programme = "Computer Science and Engineering"
+level = "Level 400"
+semester = 1
+note = "Unchecked: from another AI's research of the department's page, undated and possibly old. No credit hours. Compare with your registration slip."
+source = "http://www1.umat.edu.gh/dw/ce/detailed-course-structure/"
+courses = [
+  ["CE 451: Research Methods and Ethics in Science", 0, true],
+  ["CE 459: Operations Research", 0, true],
+  ["CE 461: Principles of Economics", 0, true],
+  ["CE 463: Digital Signals and Image Processing", 0, true],
+  ["CE 465: Artificial Intelligence", 0, true],
+  ["CE 473: Logic of Computer Science", 0, true],
+  ["CE 475: Computer Networks", 0, true],
+]
+
+[[outline]]
+university = "University of Mines and Technology"
+programme = "Computer Science and Engineering"
+level = "Level 400"
+semester = 2
+note = "Unchecked: from another AI's research of the department's page, undated and possibly old. No credit hours. Compare with your registration slip."
+source = "http://www1.umat.edu.gh/dw/ce/detailed-course-structure/"
+courses = [
+  ["CE 450: Project Work", 0, true],
+  ["CE 452: Colloquium/Seminar", 0, true],
+  ["CE 454: Business Entrepreneurship", 0, true],
+  ["CE 460: Corporate Social Responsibility", 0, true],
+  ["CE 464: Robotics", 0, true],
+  ["CE 466: Principles of Management", 0, true],
+  ["CE 470: Compiler Design", 0, true],
+  ["CE 472: Control Systems", 0, true],
+]

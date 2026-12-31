@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from .. import db
 from . import service, sources, worker
 
 router = APIRouter(prefix="/api/web", tags=["web lessons"])
@@ -14,7 +15,8 @@ class Switch(BaseModel):
 
 @router.get("/status")
 def status() -> dict:
-    return {**service.overview(), **worker.state}
+    mine = worker.state["who"] == db.profile.get()  # another profile's topic is not shown
+    return {**service.overview(), "offline": worker.state["offline"], "now": worker.state["now"] if mine else ""}
 
 
 @router.put("/enabled")

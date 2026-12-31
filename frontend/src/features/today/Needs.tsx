@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import { api, post } from "../../components/api";
 
 type Course = { course_id: number; message: string; next_id: number | null; test: boolean; can_quiet: boolean };
-type Advice = { courses: Course[]; unopened: number };
+type Advice = { courses: Course[]; unopened: number; ask_class?: boolean };
 type Goal = { id: number; title: string; days_left: number; percent: number; idle: number | null; neglected: boolean };
-type Interests = { active: string | null; suggestion: { name: string; why: string } | null };
+type Interests = { active: string | null; waiting: { id: number; name: string }[]; suggestion: { name: string; why: string } | null };
 
 const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
 
@@ -20,13 +20,16 @@ export function Needs({ version }: { version: unknown }) {
     api<Interests>("/api/life/interests").then(setExtra).catch(() => undefined);
   }, [version]);
   const suggestion = extra?.suggestion;
-  if (!advice.courses.length && !goals.length && !suggestion && !advice.unopened) return null;
+  const interests = [...(extra?.active ? [`${extra.active} (now)`] : []), ...(extra?.waiting || []).map((w) => w.name).filter((n) => n !== extra?.active)];
   const fine = (id: number) => post<Advice>(`/api/life/advice/${id}/fine`).then(setAdvice).catch(() => undefined);
 
   return (
     <section className="panel">
-      <div className="panel-header"><div><h3 className="panel-title">What needs your time</h3></div></div>
+      <div className="panel-header"><div><h3 className="panel-title">Your goals and what needs your time</h3></div></div>
       <ul className="note-list">
+        {!goals.length && <li>You have no goal yet. <Link to="/settings">Set one</Link></li>}
+        <li>{interests.length ? <>Interests: {interests.join(", ")}. </> : <>No interests listed yet. </>}<Link to="/settings">Change</Link></li>
+        {advice.ask_class && <li>Which class are you in, and what do you take? <Link to="/quiz">Tell Alverri</Link></li>}
         {advice.courses.map((c) => (
           <li key={c.course_id}>
             {c.message}{" "}

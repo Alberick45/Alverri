@@ -12,9 +12,12 @@ import { BrainPage } from "./features/brain/BrainPage";
 import { LibraryPage } from "./features/library/LibraryPage";
 import { ImportPage } from "./features/imports/ImportPage";
 import { ResearchPage } from "./features/research/ResearchPage";
+import { SettingsPage } from "./features/settings/SettingsPage";
+import { Welcome } from "./features/welcome/Welcome";
 
 export function App() {
   return (
+    <Welcome>
     <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<TodayPage />} />
@@ -29,8 +32,10 @@ export function App() {
         <Route path="/reminders" element={<RemindersPage />} />
         <Route path="/backup" element={<BackupPage />} />
         <Route path="/help" element={<HelpPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
+    </Welcome>
   );
 }

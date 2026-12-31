@@ -1,0 +1,105 @@
+# Ghana: the subjects of each class. Put together from public summaries of the NaCCA curriculum,
+# NOT copied from an official list, so the app says they are unchecked. Correct them here.
+# Senior high electives differ by programme, so they are offered and the learner ticks them.
+checked = false
+# the school year starts in this month; after it, Alverri asks whether you have moved up
+year_starts_month = 9
+
+# levels with no curriculum here: Alverri asks for the courses
+[levels_without]
+"University" = ["Level 100", "Level 200", "Level 300", "Level 400", "Postgraduate"]
+"Learning on my own" = []
+
+# Ghana Education Service 2026/27 terms for KG to JHS, as reported in the news
+[terms]
+levels = ["Kindergarten", "Primary school", "Junior high"]
+dates = [["2026-09-08", "2026-12-17"], ["2027-01-05", "2027-03-25"], ["2027-04-20", "2027-07-22"]]
+
+[[stage]]
+level = "Kindergarten"
+classes = ["KG 1", "KG 2"]
+subjects = ["Language and Literacy", "Numeracy", "Our World and Our People", "Creative Arts"]
+optional = []
+
+[[stage]]
+level = "Primary school"
+classes = ["Class 1 (Basic 1)", "Class 2 (Basic 2)", "Class 3 (Basic 3)"]
+subjects = ["English Language", "Mathematics", "Science", "Ghanaian Language", "Our World and Our People", "History", "Religious and Moral Education", "Creative Arts", "Physical Education"]
+optional = ["French"]
+
+[[stage]]
+level = "Primary school"
+classes = ["Class 4 (Basic 4)", "Class 5 (Basic 5)", "Class 6 (Basic 6)"]
+subjects = ["English Language", "Mathematics", "Science", "Ghanaian Language", "Our World and Our People", "History", "Religious and Moral Education", "Creative Arts", "Physical Education", "Computing"]
+optional = ["French"]
+
+[[stage]]
+level = "Junior high"
+classes = ["JHS 1 (Basic 7)", "JHS 2 (Basic 8)", "JHS 3 (Basic 9)"]
+subjects = ["English Language", "Mathematics", "Science", "Social Studies", "Computing", "Career Technology", "Creative Arts and Design", "Religious and Moral Education", "Ghanaian Language", "Physical and Health Education"]
+optional = ["French", "Arabic"]
+
+[[stage]]
+level = "Senior high"
+classes = ["SHS 1", "SHS 2", "SHS 3"]
+subjects = ["English Language", "Core Mathematics", "Integrated Science", "Social Studies"]
+optional = []
+
+[[programme]]
+level = "Senior high"
+name = "General Science"
+electives = ["Elective Mathematics", "Physics", "Chemistry", "Biology", "Elective ICT", "General Agriculture"]
+
+[[programme]]
+level = "Senior high"
+name = "General Arts"
+electives = ["Economics", "Government", "Geography", "History", "Literature in English", "Elective Mathematics", "French", "Christian Religious Studies"]
+
+[[programme]]
+level = "Senior high"
+name = "Business"
+electives = ["Financial Accounting", "Business Management", "Cost Accounting", "Economics", "Elective Mathematics"]
+
+[[programme]]
+level = "Senior high"
+name = "Home Economics"
+electives = ["Management in Living", "Food and Nutrition", "Clothing and Textiles", "Biology", "Chemistry"]
+
+[[programme]]
+level = "Senior high"
+name = "Visual Arts"
+electives = ["General Knowledge in Art", "Graphic Design", "Picture Making", "Ceramics", "Sculpture", "Textiles"]
+
+[[programme]]
+level = "Senior high"
+name = "Agriculture"
+electives = ["General Agriculture", "Animal Husbandry", "Crop Husbandry", "Chemistry", "Physics", "Elective Mathematics"]
+
+[[programme]]
+level = "Senior high"
+name = "Technical"
+electives = ["Technical Drawing", "Applied Electricity", "Electronics", "Metalwork", "Woodwork", "Building Construction", "Auto Mechanics", "Elective Mathematics", "Physics"]
+
+# First topics given to a subject that has none, in the order they are planned. A subject not listed
+# starts with one topic carrying its own name.
+# Read from NaCCA curriculum documents (31 December 2026): Mathematics (B1-B9), English Language,
+# History (B1-B6), Religious and Moral Education (B1-B6), Social Studies (B7-B9). The others are NOT checked.
+[starter_topics]
+"Mathematics" = ["Number", "Algebra", "Geometry and measurement", "Data"]
+"English Language" = ["Oral language", "Reading", "Writing", "Writing conventions and grammar", "Extensive reading"]
+"History" = ["History as a subject", "My country Ghana", "Europeans in Ghana", "Colonisation and developments under colonial rule", "Journey to independence", "Independent Ghana"]
+"Religious and Moral Education" = ["God, his creation and attributes", "Religious practices and their moral implications", "Religious leaders", "The family and the community", "The family, authority and obedience"]
+"Social Studies" = ["Identity, significance and purpose", "Environment and sustainability", "Law and order in the Ghanaian society", "Ethics and human development", "Production, exchange and creativity", "Nationalism and nationhood"]
+"Language and Literacy" = ["Listening and speaking", "Letter sounds", "Early reading", "Early writing"]
+"Numeracy" = ["Counting", "Numbers", "Shapes and patterns", "Measuring"]
+"Our World and Our People" = ["All about me", "The environment", "My family and community", "Our nation Ghana"]
+"Creative Arts" = ["Drawing and colouring", "Making things", "Music and dance"]
+"Science" = ["Diversity of matter", "Cycles", "Systems", "Forces and energy", "Humans and the environment"]
+"Computing" = ["Parts of a computer", "Using software", "Internet and safety"]
+"Core Mathematics" = ["Numbers and numeration", "Algebra", "Geometry and measurement", "Statistics and probability"]
+"Integrated Science" = ["Diversity of matter", "Cycles", "Systems", "Energy", "Interactions of matter"]
+
+# where junior high differs
+[starter_topics_junior]
+"English Language" = ["Oral language", "Reading", "Grammar", "Writing", "Literature"]
+"Mathematics" = ["Number", "Algebra", "Geometry and measurement", "Handling data"]

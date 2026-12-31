@@ -3,7 +3,7 @@ import { api, post } from "../../components/api";
 
 type Row = { weekday: number; start: string; finish: string; title: string; course_id: number | null };
 type Term = { name: string; start: string; finish: string };
-type Data = { classes: Row[]; term: Term | null; presets: { name: string; start: string; end: string }[]; courses: { id: number; title: string }[] };
+type Data = { classes: Row[]; term: Term | null; presets: { name: string; start: string; end: string }[]; courses: { id: number; title: string }[]; picture_prompt: string };
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const put = <T,>(path: string, body: unknown) => api<T>(path, { method: "PUT", body: JSON.stringify(body) });
 
@@ -21,13 +21,25 @@ export function Classes() {
   const check = () => post<{ classes: Row[] }>("/api/life/school/read", { text }).then((r) => {
     setRead(r.classes); setMsg(r.classes.length ? "Check these, then save." : "No classes found. Put each as: Monday 8:00-10:00 Computer Networks");
   }).catch(fail);
+  const open = (file?: File) => {
+    if (!file) return;
+    setMsg("Reading the file...");
+    api<{ text: string }>(`/api/life/school/file?name=${encodeURIComponent(file.name)}`, { method: "POST", body: file, headers: { "Content-Type": "application/octet-stream" } })
+      .then((r) => { setText(r.text); setRead(null); setMsg("Check this against your timetable, as lines can be missed. Then press Read it."); }).catch(fail);
+  };
   const save = (classes: Row[]) => put<Data>("/api/life/school/classes", { classes }).then((d) => { show(d); setRead(null); setText(""); setMsg("Saved."); }).catch(fail);
   const saveTerm = () => put<Data>("/api/life/school/term", term).then((d) => { show(d); setMsg("Term saved. Check that your courses are still the ones you take."); }).catch(fail);
   const rows = read ?? data.classes;
 
   return (
     <section className="panel">
-      <div className="panel-header"><div><h3 className="panel-title">Classes and term</h3><p className="panel-sub">Class time is taken out of your free time. Nothing counts as missed before term starts.</p></div></div>
+      <div className="panel-header"><div><h3 className="panel-title">School timetable and term</h3><p className="panel-sub">Class time is taken out of your free time. Nothing counts as missed before term starts.</p></div></div>
+      <label className="field"><span>Open a picture, PDF or Word timetable</span>
+        <input type="file" accept=".png,.jpg,.jpeg,.bmp,.pdf,.docx" onChange={(e) => { open(e.target.files?.[0]); e.target.value = ""; }} />
+      </label>
+      <p className="panel-sub">Pictures of tables often read badly.{" "}
+        <button type="button" className="btn-ghost" onClick={() => navigator.clipboard.writeText(data.picture_prompt).then(() => setMsg("Prompt copied. Give it to an AI with your picture, then paste the lines below.")).catch(fail)}>Copy a prompt for an AI</button>
+      </p>
       <textarea className="input" rows={4} aria-label="Paste your class timetable" placeholder={"Paste your timetable, one class a line:\nMonday 8:00-10:00 Computer Networks"} value={text} onChange={(e) => setText(e.target.value)} />
       <div className="rate-row">
         <button type="button" className="btn-secondary" onClick={check} disabled={!text.trim()}>Read it</button>

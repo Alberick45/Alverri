@@ -11,9 +11,10 @@ import { Replan } from "./Replan";
 import { PlanList, type Activity } from "./PlanList";
 import { CustomPlan } from "./CustomPlan";
 import { Heatmap } from "./Heatmap";
+import { Waiting } from "../research/Waiting";
 import { WebSwitch } from "../web/WebSwitch";
 
-type Plan = { date: string; minutes_available: number; items: Activity[]; timetable?: boolean; accepted?: boolean; accept_at?: string };
+type Plan = { date: string; minutes_available: number; items: Activity[]; timetable?: boolean; managed?: boolean; accepted?: boolean; accept_at?: string };
 
 function greeting() {
   const h = new Date().getHours();
@@ -22,13 +23,17 @@ function greeting() {
 
 export function TodayPage() {
   const [plan, setPlan] = useState<Plan | null>(null);
-  const [minutes, setMinutes] = useState(40);
+  const [minutes, setMinutes] = useState(0);  // 0: the usual length for your level
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   async function load() {
     setErr(null);
-    try { setPlan(await api<Plan>(`/api/planner/today?minutes_available=${minutes}`)); }
+    try {
+      const p = await api<Plan>(`/api/planner/today${minutes ? `?minutes_available=${minutes}` : ""}`);
+      setPlan(p);
+      setMinutes((m) => m || p.minutes_available);
+    }
     catch (e) { setErr((e as Error).message); }
   }
   useEffect(() => {
@@ -65,6 +70,8 @@ export function TodayPage() {
   const doneMinutes = doneItems.reduce((s, i) => s + (i.minutes || 0), 0);
   const allDone = items.length > 0 && doneItems.length === items.length;
   const next = items.find((i) => i.status !== "done");
+  const later = items.filter((i) => i.status !== "done" && i !== next);
+  const open = !!plan?.managed && !plan.accepted;
 
   return (
     <div className="page">
@@ -89,13 +96,13 @@ export function TodayPage() {
               <div>
                 <h3 className="panel-title">Today's plan</h3>
                 <p className="panel-sub">
-                  {!plan?.timetable ? <>Weak spots first, then reviews that are due, then new topics. <Link to="/timetable">Set your timetable</Link></>
-                    : !plan.minutes_available ? <>No free time set for today. <Link to="/timetable">Timetable</Link></>
+                  {!plan?.managed ? <>Weak spots first, then reviews that are due, then new topics. <Link to="/timetable">Add your school timetable</Link></>
+                    : plan.timetable && !plan.minutes_available ? <>No free time set for today. <Link to="/timetable">My plan</Link></>
                     : plan.accepted ? "Accepted. This is what you learn today."
                     : `Suggested. Change it or accept it; it is accepted for you at ${plan.accept_at}.`}
                 </p>
               </div>
-              {plan?.timetable ? (
+              {plan?.managed ? (
                 <div className="plan-tools">
                   {!plan.accepted && items.length > 0 && <>
                     <button className="btn-primary" type="button" onClick={accept}>Accept</button>
@@ -108,14 +115,22 @@ export function TodayPage() {
                 <button className="btn-secondary" type="button" onClick={reshuffle} disabled={busy}>{busy ? "Planning..." : "Reshuffle"}</button>
               </div>}
             </div>
-            <PlanList items={items} open={!!plan?.timetable && !plan.accepted} onDone={markDone} onRemove={remove} />
+            <PlanList items={next ? [next] : []} quiet={items.length > 0} open={open} onDone={markDone} onRemove={remove} />
+            {later.length > 0 && <details className="fold"><summary>Later today ({later.length})</summary><PlanList items={later} quiet open={open} onDone={markDone} onRemove={remove} /></details>}
+            {doneItems.length > 0 && <details className="fold"><summary>Done today ({doneItems.length})</summary><PlanList items={doneItems} quiet onDone={markDone} onRemove={remove} /></details>}
+            {allDone && <p className="panel-sub">You have done today's plan. Anything below is extra, only if you want it.</p>}
           </section>
-          <PickTopic onAdded={load} />
+          <Waiting onAdded={load} version={plan} done={allDone} />
+          <details className="fold panel-fold"><summary>Change today: pick a topic, add a plan, or replan</summary>
+            <div className="stack">
+              {plan?.managed && <Replan onDone={load} onError={setErr} />}
+              <PickTopic onAdded={load} />
+              <CustomPlan onAdded={load} />
+            </div>
+          </details>
         </div>
         <div className="stack">
           <Needs version={plan} />
-          {plan?.timetable && <Replan onDone={load} onError={setErr} />}
-          <CustomPlan onAdded={load} />
           <WebSwitch />
         </div>
         <Heatmap version={plan} />

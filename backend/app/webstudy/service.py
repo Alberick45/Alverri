@@ -150,7 +150,7 @@ def overview() -> dict[str, Any]:
     with closing(connect()) as conn:
         count = conn.execute("SELECT count(*) FROM web_lesson WHERE hidden = 0").fetchone()[0]
     queue = waiting()
-    return {"enabled": enabled(), "lessons": count, "waiting": len(queue), "next": [t["title"] for t in queue[:5]],
+    return {"enabled": enabled(), "lessons": count, "waiting": len(queue), "next": [" ".join(t["title"].split()) for t in queue[:5]],
             "sites": cfg["wikis"] + [f"Stack Exchange: {s}" for s in dict.fromkeys(cfg["stack_sites"] + [s for g in cfg.get("stack_by_course", {}).values() for s in g])]
             + (["YouTube"] if sources.video_key() else [])}
 

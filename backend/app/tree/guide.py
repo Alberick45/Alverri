@@ -1,6 +1,7 @@
 """What a course involves: its outline from your topics, plus a summary you bring back from an AI."""
 from __future__ import annotations
 
+import json
 import tomllib
 from datetime import date
 from pathlib import Path
@@ -28,6 +29,30 @@ def set_level(value: str) -> None:
     with connect() as conn:
         conn.execute("INSERT INTO learner_profile (key, value) VALUES ('level', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (value,))
         conn.commit()
+
+
+def profile(key: str) -> str:
+    with connect() as conn:
+        row = conn.execute("SELECT value FROM learner_profile WHERE key=?", (key,)).fetchone()
+    return row["value"] if row else ""
+
+
+def set_profile(key: str, value: str) -> None:
+    with connect() as conn:
+        conn.execute("INSERT INTO learner_profile (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, value))
+        conn.commit()
+
+
+def on_break() -> bool:
+    """A break with an end date finishes by itself."""
+    until = profile("break_until")
+    return profile("break") == "1" and (not until or date.today().isoformat() < until)
+
+
+def current() -> set[int] | None:
+    """The courses of this term, once you have saved them; None until then."""
+    saved = profile("current")
+    return {int(i) for i in json.loads(saved)} if saved else None
 
 
 def outline(course_id: int) -> list[dict[str, Any]]:

@@ -4,6 +4,7 @@ from datetime import date, timedelta
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from ..tree import guide
 from ..tree import service as tree_service
 from . import service, timetable
 from .config import load_learner_config
@@ -31,8 +32,8 @@ def _minutes(minutes_available: int | None, stage: str | None) -> int:
         return int(minutes_available)
     if stage and stage in cfg.session_minutes:
         return int(cfg.session_minutes[stage])
-    # default sensible
-    return int(cfg.session_minutes.get("senior_high", 40))
+    stages = {"Kindergarten": "lower_primary", "Primary school": "upper_primary", "Junior high": "junior_high", "Senior high": "senior_high", "University": "university"}
+    return int(cfg.session_minutes.get(stages.get(guide.level(), "senior_high"), 40))
 
 
 def _today(value: str | None) -> date:
@@ -40,9 +41,11 @@ def _today(value: str | None) -> date:
 
 
 def _day(d: date, mins: int, items: list) -> dict:
-    out = {"date": d.isoformat(), "minutes_available": mins, "items": items, "timetable": timetable.active()}
+    out = {"date": d.isoformat(), "minutes_available": mins, "items": items, "timetable": timetable.active(), "managed": timetable.managed()}
+    if out["managed"]:
+        out.update(timetable.status(d))
     if out["timetable"]:
-        out.update(timetable.status(d), minutes_available=sum(s["minutes"] for s in timetable.today_slots(d)))
+        out["minutes_available"] = sum(s["minutes"] for s in timetable.today_slots(d))
     return out
 
 
@@ -91,8 +94,8 @@ def put_timetable(payload: Timetable) -> dict:
     _checked(lambda: timetable.save([s.model_dump() for s in payload.slots], payload.settings.model_dump()))
     today = date.today()
     # a suggestion you have not accepted yet follows the new timetable
-    if timetable.active() and timetable.offered(today) and not timetable.status(today)["accepted"]:
-        service.reshuffle_today_plan(today, 0)
+    if timetable.offered(today) and not timetable.status(today)["accepted"]:
+        service.refresh(today)
     return get_timetable()
 
 

@@ -4,16 +4,22 @@ from __future__ import annotations
 import threading
 from typing import Any
 
+from .. import profiles
+from .. import db
 from ..imports.parser import norm_topic_name
 from ..library import outline
 from ..library import service as library
-from . import from_file, service
+from . import from_file, service, sorting
 from .course_names import file_topic, guess_course, is_practice
 
 MAX_ENTRIES = 150  # a huge textbook gives its chapters only
 _lock = threading.Lock()
-_queue: list[tuple[int, str, str]] = []  # (file id, course name, file name)
-_status: dict[str, Any] = {"running": False, "done": 0, "total": 0, "added": 0, "current": "", "errors": []}
+_states: dict[str, tuple[list[tuple[int, str, str]], dict[str, Any]]] = {}
+
+
+def _state() -> tuple[list[tuple[int, str, str]], dict[str, Any]]:
+    """This profile's queue of (file id, course name, file name) and its progress."""
+    return _states.setdefault(db.profile.get(), ([], {"running": False, "done": 0, "total": 0, "added": 0, "current": "", "errors": []}))
 
 
 def _courses() -> dict[str, int]:
@@ -52,16 +58,18 @@ def _read_one(resource_id: int, course_id: int, course: str, filename: str) -> i
 
 
 def _work() -> None:
+    _queue, _status = _state()
     while True:
         with _lock:
             if not _queue:
                 _status.update(running=False, current="")
+                sorting.sort_topics()
                 return
             resource_id, course, filename = _queue.pop(0)
             _status["current"] = filename
         added = 0
         try:
-            course_id = _courses().get(norm_topic_name(course)) or service.create_course(course, 0)["id"]
+            course_id = sorting.course_for(course) or _courses().get(norm_topic_name(course)) or sorting.new_course(course)
             added = _read_one(resource_id, course_id, course, filename)
         except Exception as e:  # one unreadable file must not stop the rest
             _status["errors"].append(f"{filename}: {e}")
@@ -71,6 +79,7 @@ def _work() -> None:
 
 
 def start(jobs: list[tuple[int, str, str]]) -> dict[str, Any]:
+    _queue, _status = _state()
     with _lock:
         if not _status["running"]:
             _status.update(done=0, total=0, added=0, errors=[])
@@ -82,11 +91,12 @@ def start(jobs: list[tuple[int, str, str]]) -> dict[str, Any]:
         if begin:
             _status["running"] = True
     if begin:
-        threading.Thread(target=_work, daemon=True, name="alverri-organise").start()
+        profiles.thread(_work, "alverri-organise").start()
     return status()
 
 
 def status() -> dict[str, Any]:
+    _, _status = _state()
     with _lock:
         return {**_status, "errors": list(_status["errors"])}
 

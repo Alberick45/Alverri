@@ -7,6 +7,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from .. import profiles
+from .. import db
 from ..db import connect
 from . import copies, folders
 from .readers import html_sections, pptx_sections
@@ -261,19 +263,20 @@ def index_folder(folder_id: int, progress: dict[str, Any] | None = None) -> dict
         return result
 
 
-_jobs: dict[int, dict[str, Any]] = {}
+_jobs: dict[tuple[str, int], dict[str, Any]] = {}
 _jobs_lock = threading.Lock()
 
 
 def get_index_status(folder_id: int) -> dict[str, Any] | None:
     with _jobs_lock:
-        job = _jobs.get(folder_id)
+        job = _jobs.get((db.profile.get(), folder_id))
         return dict(job) if job else None
 
 
 def start_index_job(folder_id: int) -> dict[str, Any]:
     with _jobs_lock:
-        existing = _jobs.get(folder_id)
+        key = (db.profile.get(), folder_id)
+        existing = _jobs.get(key)
         if existing and existing.get("status") == "running":
             return dict(existing)
         job = {
@@ -287,18 +290,18 @@ def start_index_job(folder_id: int) -> dict[str, Any]:
             "started_at": time.time(),
             "finished_at": None,
         }
-        _jobs[folder_id] = job
+        _jobs[key] = job
 
     def run() -> None:
         try:
-            result = index_folder(folder_id, progress=_jobs[folder_id])
+            result = index_folder(folder_id, progress=job)
             with _jobs_lock:
-                _jobs[folder_id].update({**result, "status": "done", "finished_at": time.time(), "error": None})
+                job.update({**result, "status": "done", "finished_at": time.time(), "error": None})
         except Exception as e:
             with _jobs_lock:
-                _jobs[folder_id].update({"status": "error", "error": str(e), "finished_at": time.time()})
+                job.update({"status": "error", "error": str(e), "finished_at": time.time()})
 
-    t = threading.Thread(target=run, daemon=True, name=f"alverri-index-{folder_id}")
+    t = profiles.thread(run, f"alverri-index-{folder_id}")
     t.start()
     return get_index_status(folder_id) or {"folder_id": folder_id, "status": "running"}
 

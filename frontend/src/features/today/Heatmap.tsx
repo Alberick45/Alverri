@@ -33,13 +33,14 @@ export function Heatmap({ version }: { version: unknown }) {
       <div className="panel-header">
         <div>
           <h3 className="panel-title">Your study calendar</h3>
+          <p className="panel-sub">One square is one day, one column is one week. The colour shows how many minutes you finished that day; the outlined square is today.</p>
           <p className="panel-sub">
             {days === null ? "Restart Alverri to see your history."
               : byDate.size === 0 ? "Finish one activity and the first square lights up."
                 : `${byDate.size} day${byDate.size > 1 ? "s" : ""} studied · ${minutes} minutes${run > 1 ? ` · ${run} days in a row` : ""}`}
           </p>
         </div>
-        <div className="heat-key" aria-hidden="true">less {[0, 1, 2, 3, 4].map((l) => <i key={l} className={`heat l${l}`} />)} more</div>
+        <div className="heat-key">{["none", "1-19 min", "20-39", "40-69", "70 or more"].map((label, l) => <span key={label}><i className={`heat l${l}`} />{label}</span>)}</div>
       </div>
       <div className="heat-grid" role="img" aria-label={`${byDate.size} days studied in the last ${WEEKS} weeks`}>
         {cells.map((c, i) => {

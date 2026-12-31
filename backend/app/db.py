@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+from contextvars import ContextVar
 from pathlib import Path
 
 from .config import settings
@@ -20,8 +21,24 @@ def _resolve_db_path(url: str) -> Path:
     return path
 
 
-def get_db_path() -> Path:
+MAIN = "main"
+# whose data this request (or background job) is working with
+profile: ContextVar[str] = ContextVar("profile", default=MAIN)
+
+
+def main_db_path() -> Path:
     return _resolve_db_path(settings.database_url)
+
+
+def get_db_path() -> Path:
+    """The first profile keeps the original database; every other has a folder of its own."""
+    main = main_db_path()
+    who = profile.get()
+    if who == MAIN:
+        return main
+    path = main.parent / "profiles" / who / main.name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
 
 
 def connect() -> sqlite3.Connection:

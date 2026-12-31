@@ -17,6 +17,8 @@ from .library.routes import router as library_router
 from .models.routes import router as models_router
 from .notes.routes import router as notes_router
 from .planner.extra_routes import router as life_router
+from .profiles import ProfileMiddleware, all_profiles, use as use_profile
+from .profiles import router as profiles_router
 from .planner.routes import router as planner_router
 from .planner.task_routes import router as planner_task_router
 from .quiz.course_routes import router as course_quiz_router
@@ -29,10 +31,12 @@ from .webstudy import worker as web_worker
 from .webstudy.routes import router as web_router
 from .research.routes import router as research_router
 from .samples.routes import router as samples_router
+from .tree import enrol, sorting
 from .tree.routes import router as tree_router
 
 app = FastAPI(title="Alverri API", version="0.3.0")
 
+app.add_middleware(ProfileMiddleware)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts.split(","))
 app.add_middleware(
     CORSMiddleware,
@@ -45,10 +49,14 @@ app.add_middleware(
 
 @app.on_event("startup")
 def on_startup() -> None:
-    apply_migrations()
-    library_copies.relocate()
+    for person in all_profiles():
+        with use_profile(person["id"]):
+            apply_migrations()
+            library_copies.relocate()
+            sorting.sort_topics()
+            enrol.fill_empty()
+            reminders.resync_in_background()
     web_worker.start()
-    reminders.resync_in_background()
 
 
 @app.on_event("shutdown")
@@ -56,6 +64,7 @@ def on_shutdown() -> None:
     web_worker.stop()
 
 
+app.include_router(profiles_router)
 app.include_router(tree_router)
 app.include_router(browser_router)
 app.include_router(find_router)

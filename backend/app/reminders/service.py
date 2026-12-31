@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import logging
 import re
-import threading
 from datetime import datetime
 from typing import Any
 
+from .. import profiles
 from ..db import connect
 from ..planner import service as planner_service
 from ..planner import tasks as planner_tasks
@@ -75,7 +75,7 @@ def resync_in_background() -> None:
             except Exception:
                 logging.getLogger(__name__).warning("Could not set reminder %s", r["id"], exc_info=True)
 
-    threading.Thread(target=work, daemon=True).start()
+    profiles.thread(work, "alverri-reminders").start()
 
 
 def message(now: datetime) -> tuple[str, str]:

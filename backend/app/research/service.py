@@ -20,6 +20,7 @@ def list_topics() -> list[dict[str, Any]]:
                FROM topic t
                WHERE t.status NOT IN ('archived','deleted') AND (
                  t.kind='research'
+                 OR t.course_id IN (SELECT id FROM course WHERE status='research')
                  OR t.id IN (SELECT topic_id FROM topic_research_item)
                  OR t.id IN (SELECT topic_id FROM research_board)
                  OR t.id IN (SELECT topic_id FROM research_source)

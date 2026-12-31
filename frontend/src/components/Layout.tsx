@@ -8,6 +8,7 @@ import { SnowLayer } from "./SnowLayer";
 import { navGroups, navItems } from "./nav";
 import { isReducedMotion, useTheme } from "./prefs";
 import { Helper } from "../features/helper/Helper";
+import { chooseProfile } from "./profile";
 
 type Health = "pending" | "ok" | "error";
 
@@ -100,6 +101,7 @@ export function Layout() {
 
           <div className="sidebar-foot">
             <p><span className="prompt-mark">~$</span> small, steady steps</p>
+            <p className="built-by">Built by MIMa</p>
           </div>
         </aside>
 
@@ -115,6 +117,7 @@ export function Layout() {
                   <span>Backend offline. Start Alverri with start.bat.</span>
                 </div>
               )}
+              <button type="button" className="theme-toggle" onClick={() => chooseProfile("")} aria-label="Switch profile" title="Switch profile">👤</button>
               <button type="button" className="theme-toggle" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to night theme"}>
                 <motion.span key={theme} initial={{ rotate: -90, scale: 0.4 }} animate={{ rotate: 0, scale: 1 }}>{theme === "dark" ? "☀" : "☾"}</motion.span>
               </button>

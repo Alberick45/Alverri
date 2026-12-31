@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from ..tree import sorting
 from . import apply as saving, service
 
 router = APIRouter(prefix="/api/imports", tags=["imports"])
@@ -50,7 +51,9 @@ def analyze(req: AnalyzeRequest) -> dict:
 @router.post("/apply")
 def apply(req: ApplyRequest) -> dict:
     try:
-        return saving.apply_import(text=req.text, topics=req.topics, source_ai=req.source_ai, use_type=req.use_type, scope=req.scope, topic_focus=req.topic_focus, prompt_text=req.prompt_text, force=req.force)
+        result = saving.apply_import(text=req.text, topics=req.topics, source_ai=req.source_ai, use_type=req.use_type, scope=req.scope, topic_focus=req.topic_focus, prompt_text=req.prompt_text, force=req.force)
+        sorting.sort_topics()
+        return result
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 

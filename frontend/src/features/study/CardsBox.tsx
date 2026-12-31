@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AskAI } from "./AskAI";
 import { post } from "../../components/api";
 import { RATINGS, type Card, type Material } from "./types";
 
@@ -30,6 +31,7 @@ export function CardsBox({ material, onRate }: { material: Material; onRate: (sc
   }
 
   return (
+    <>
     <section className="panel">
       <div className="panel-header">
         <div>
@@ -66,5 +68,7 @@ export function CardsBox({ material, onRate }: { material: Material; onRate: (sc
         </form>
       </details>
     </section>
+      <AskAI topicId={material.topic.id} onAdded={(more) => setCards((all) => [...all, ...more])} />
+    </>
   );
 }

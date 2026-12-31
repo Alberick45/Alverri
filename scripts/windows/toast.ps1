@@ -13,7 +13,8 @@ $xml.LoadXml(@"
   <visual><binding template="ToastGeneric"><text>$title</text><text>$body</text></binding></visual>
   <actions>
     <action content="Start learning" activationType="protocol" arguments="$link"/>
-    <action content="Later" activationType="system" arguments="dismiss"/>
+    <action content="Snooze" activationType="system" arguments="snooze"/>
+    <action content="Not now" activationType="system" arguments="dismiss"/>
   </actions>
 </toast>
 "@)

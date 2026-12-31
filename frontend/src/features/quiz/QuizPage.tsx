@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, post } from "../../components/api";
 import { CourseGuide } from "./CourseGuide";
+import { MySchool } from "./MySchool";
+import { Files } from "../../components/Files";
 
-type Course = { id: number; title: string; topics: number; questions: number; ready_percent: number; mastery: number | null; weak: { id: number; title: string; mastery: number }[] };
+type Course = { id: number; title: string; topics: number; questions: number; current: boolean; ready_percent: number; mastery: number | null; weak: { id: number; title: string; mastery: number }[] };
 type Question = { id: number; topic_id: number; topic_title: string; question: string; answer: string; source_label: string };
 type Score = { id: number; title: string; right: number; asked: number };
 
@@ -67,10 +69,11 @@ export function QuizPage() {
       </header>
       {msg && <div className={`banner ${msg.error ? "banner-error" : "banner-ok"}`} role="status">{msg.text}</div>}
       <div className="stack">
+        <MySchool onChanged={() => { choose(0); load(); }} />
         <section className="panel">
           <select className="input" aria-label="Course" value={id} onChange={(e) => choose(Number(e.target.value))}>
-            <option value={0}>Choose a course...</option>
-            {courses.map((c) => <option key={c.id} value={c.id}>{c.title} ({c.questions} questions{c.mastery === null ? "" : `, ${c.mastery}%`})</option>)}
+            <option value={0}>Open one of yours...</option>
+            {courses.filter((c) => c.current).map((c) => <option key={c.id} value={c.id}>{c.title} ({c.questions} questions{c.mastery === null ? "" : `, ${c.mastery}%`})</option>)}
           </select>
           {course && !now && <>
             <div className="rate-row">
@@ -105,6 +108,7 @@ export function QuizPage() {
           </section>
         )}
 
+        {course && !now && <Files courseId={course.id} />}
         {course && !now && <CourseGuide courseId={course.id} />}
 
         {course && prompt && !now && (

@@ -27,7 +27,7 @@ def get_topic(topic_id: int) -> dict[str, Any] | None:
 def list_topics_for_study() -> list[dict[str, Any]]:
     with connect() as conn:
         rows = conn.execute(
-            """SELECT t.id, t.title, t.kind, c.title AS course_title,
+            """SELECT t.id, t.title, t.kind, CASE WHEN c.status='research' THEN NULL ELSE c.title END AS course_title,
                       tp.mastery, tp.next_review_date, tp.attempts_count
                FROM topic t
                LEFT JOIN course c ON c.id=t.course_id

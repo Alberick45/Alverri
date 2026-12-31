@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from ..tree import service as tree_service
-from . import behind, tasks
+from . import behind, service, tasks
 
 router = APIRouter(prefix="/api/planner/tasks", tags=["planner"])
 
@@ -32,6 +32,7 @@ def listing() -> dict:
 def create(payload: Task) -> dict:
     try:
         tasks.add(**payload.model_dump())
+        service.refresh(date.today())
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     return listing()

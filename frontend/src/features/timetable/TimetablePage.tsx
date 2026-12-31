@@ -43,12 +43,32 @@ export function TimetablePage() {
     <div className="page">
       <header className="page-header">
         <div>
-          <h1 className="page-title">Timetable</h1>
-          <p className="page-sub">Say when you are free. Alverri suggests what to study on <Link to="/">Today</Link>.</p>
+          <h1 className="page-title">My plan</h1>
+          <p className="page-sub">Your school timetable, deadlines and interests. Alverri uses them for <Link to="/">Today</Link>.</p>
         </div>
       </header>
       {msg && <div className={`banner ${msg.error ? "banner-error" : "banner-ok"}`} role="status">{msg.text}</div>}
       <div className="stack">
+        <Classes />
+        <section className="panel">
+          <div className="panel-header"><div><h3 className="panel-title">Tests</h3><p className="panel-sub">A course with a test coming is planned first.</p></div></div>
+          <ul className="note-list">
+            {data.tests.map((t) => <li key={t.id}>{t.date}: {data.courses.find((c) => c.id === t.course_id)?.title || "Course"} <button type="button" className="btn-ghost" onClick={() => removeTest(t.id)}>Remove</button></li>)}
+          </ul>
+          <div className="rate-row">
+            <select className="input" aria-label="Course with a test" value={test.course_id} onChange={(e) => setTest({ ...test, course_id: Number(e.target.value) })}>
+              <option value={0}>Choose a course</option>
+              {data.courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+            </select>
+            <input className="input" type="date" aria-label="Test date" value={test.date} onChange={(e) => setTest({ ...test, date: e.target.value })} />
+            <button type="button" className="btn-secondary" onClick={addTest} disabled={!test.course_id || !test.date}>Add test</button>
+          </div>
+        </section>
+        <Tasks courses={data.courses} version={taskVersion} />
+        <Interests onChanged={() => setTaskVersion((v) => v + 1)} />
+        <details className="fold panel-fold">
+          <summary>Custom: set your own free times (optional)</summary>
+          <div className="stack">
         <section className="panel">
           <div className="panel-header"><div><h3 className="panel-title">When you are free</h3><p className="panel-sub">A day with no time is a rest day. “What to learn” is optional.</p></div></div>
           {DAYS.map((day, weekday) => (
@@ -82,23 +102,8 @@ export function TimetablePage() {
           </div>
           <button type="button" className="btn-primary" onClick={save} disabled={!changed}>Save timetable</button>
         </section>
-        <section className="panel">
-          <div className="panel-header"><div><h3 className="panel-title">Tests</h3><p className="panel-sub">A course with a test coming is planned first.</p></div></div>
-          <ul className="note-list">
-            {data.tests.map((t) => <li key={t.id}>{t.date}: {data.courses.find((c) => c.id === t.course_id)?.title || "Course"} <button type="button" className="btn-ghost" onClick={() => removeTest(t.id)}>Remove</button></li>)}
-          </ul>
-          <div className="rate-row">
-            <select className="input" aria-label="Course with a test" value={test.course_id} onChange={(e) => setTest({ ...test, course_id: Number(e.target.value) })}>
-              <option value={0}>Choose a course</option>
-              {data.courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-            </select>
-            <input className="input" type="date" aria-label="Test date" value={test.date} onChange={(e) => setTest({ ...test, date: e.target.value })} />
-            <button type="button" className="btn-secondary" onClick={addTest} disabled={!test.course_id || !test.date}>Add test</button>
           </div>
-        </section>
-        <Tasks courses={data.courses} version={taskVersion} />
-        <Interests onChanged={() => setTaskVersion((v) => v + 1)} />
-        <Classes />
+        </details>
       </div>
     </div>
   );

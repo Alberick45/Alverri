@@ -105,7 +105,7 @@ export function TreePage() {
       <header className="tree-slim-header">
         <div className="tree-slim-left">
           <h1 className="tree-slim-title">Knowledge tree</h1>
-          <CourseFilter courses={courses.filter((c) => !["archived", "deleted"].includes(c.status || "active"))} topics={tree.topics} filter={filter} onPick={pick} onNewCourse={() => setDrawer("course")} />
+          <CourseFilter courses={courses.filter((c) => !["archived", "deleted", "research"].includes(c.status || "active"))} topics={tree.topics} filter={filter} onPick={pick} onNewCourse={() => setDrawer("course")} />
         </div>
         <div className="tree-slim-right">
           <input className="input tree-search-slim" aria-label="Search topics" placeholder="Search topics" value={query} onChange={(e) => setQuery(e.target.value)} />

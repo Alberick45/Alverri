@@ -1,0 +1,6 @@
+# Classes and the subjects usually taken in them. Always confirmed by the learner, who can remove and add.
+# Ghana lists are a starting point from memory and public listings, not an official copy: check them.
+# A timetable file larger than this is refused
+max_file_mb = 10
+# for a picture Alverri cannot read: you give it to an AI with this, then paste the reply
+picture_prompt = """Read this class timetable. Reply with one class per line and nothing else, like: Monday 08:00-10:00 Computer Networks. Use 24-hour times. Write "unsure" after any line you could not read clearly."""

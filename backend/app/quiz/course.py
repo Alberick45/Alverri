@@ -33,7 +33,8 @@ def overview() -> list[dict[str, Any]]:
             continue
         topics = _topics(course["id"])
         tested = [(t, progress[t["id"]]["mastery"]) for t in topics if t["id"] in progress and progress[t["id"]]["mastery"] is not None]
-        out.append({"id": course["id"], "title": course["title"], "topics": len(topics), "ready_percent": _config()["ready_percent"],
+        current = guide.current()
+        out.append({"id": course["id"], "title": course["title"], "current": current is None or course["id"] in current, "topics": len(topics), "ready_percent": _config()["ready_percent"],
                     "questions": len(content.questions_for([t["id"] for t in topics])),
                     "mastery": round(sum(m for _, m in tested) / len(tested)) if tested else None,
                     "weak": [{"id": t["id"], "title": t["title"], "mastery": round(m)} for t, m in sorted(tested, key=lambda x: x[1]) if m < weak_below]})

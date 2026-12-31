@@ -15,6 +15,9 @@ university = 50
 
 # Starting values; the Timetable page can change the first four
 [timetable]
+# once your courses are chosen, a day has at least this many things; blocks get shorter to fit them
+least_items = 3
+least_block = 10
 subjects_per_day = 3
 research_per_day = 1
 topics_per_course = 3
@@ -55,7 +58,7 @@ Topics:
 {topics}"""
 
 [course_guide]
-levels = ["Primary school", "Junior high", "Senior high", "University", "Learning on my own"]
+levels = ["Kindergarten", "Primary school", "Junior high", "Senior high", "University", "Learning on my own"]
 default_level = "University"
 topics_per_prompt = 60
 prompt = """I am studying "{course}" at {level} level. These are the topics I have for it:
@@ -69,6 +72,14 @@ Do not invent what you cannot know about my school's own syllabus; say what I sh
 small = 120
 medium = 360
 large = 900
+
+[study]
+prompt = """I am a {level} student studying "{topic}"{course}.{files}
+Write 8 exam-style questions on this topic, from easy to hard, with short model answers. Say "unsure" instead of guessing.
+
+Reply in exactly this format and nothing else:
+Q: <question>
+A: <answer>"""
 
 [portfolio]
 prompt = """I have finished these projects: {done}. I am a {level} student in Ghana with little time. Suggest three small ways to earn from these skills, what to show a first client, a fair starting price in cedis (say if unsure), and the risks."""

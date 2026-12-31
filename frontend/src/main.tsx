@@ -17,14 +17,17 @@ import "./styles/pages.css";
 import "./styles/code.css";
 import "./styles/research.css";
 import { App } from "./App";
+import { ProfileGate } from "./components/ProfileGate";
 
 // set the theme before the first paint, so there is no white flash
 document.documentElement.dataset.theme = localStorage.getItem("alverri.theme") === "light" ? "light" : "dark";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
+    <ProfileGate>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </ProfileGate>
   </StrictMode>
 );

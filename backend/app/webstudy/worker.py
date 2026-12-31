@@ -4,27 +4,39 @@ from __future__ import annotations
 import logging
 import threading
 
+from .. import profiles
+from .. import db
 from . import service, sources
 from .config import load
 
 _stop = threading.Event()
 _wake = threading.Event()
-state = {"now": "", "offline": False}
+state = {"now": "", "offline": False, "who": ""}
 
 
 def _turn() -> int:
-    """Do one topic if there is one. Returns how long to rest, in seconds."""
+    """One topic for the first profile that has one waiting. Returns how long to rest, in seconds."""
+    for person in profiles.all_profiles():
+        with profiles.use(person["id"]):
+            rest = _one()
+        if rest is not None:
+            return rest
+    return load()["idle_seconds"]
+
+
+def _one() -> int | None:
     cfg = load()
-    if service.enabled():
-        try:  # lessons saved by an older page reader are put right first
-            if service.repair() >= 0:
-                return cfg["pause_seconds"]
-        except (OSError, ValueError):
-            return cfg["offline_seconds"]
-    topic = service.next_topic() if service.enabled() else None
+    if not service.enabled():
+        return None
+    try:  # lessons saved by an older page reader are put right first
+        if service.repair() >= 0:
+            return cfg["pause_seconds"]
+    except (OSError, ValueError):
+        return cfg["offline_seconds"]
+    topic = service.next_topic()
     if not topic:
-        return cfg["idle_seconds"]
-    state["now"] = topic["title"]
+        return None
+    state.update(now=topic["title"], who=db.profile.get())
     try:
         service.study(topic)
         state["offline"] = False

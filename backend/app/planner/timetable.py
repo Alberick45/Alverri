@@ -8,6 +8,7 @@ from typing import Any
 
 from ..db import connect
 from . import school
+from ..tree import guide
 
 _CONFIG = Path(__file__).resolve().parents[3] / "config" / "learner.toml"
 _LIMITS = {"subjects_per_day": (1, 8), "research_per_day": (0, 8), "topics_per_course": (1, 12)}
@@ -112,6 +113,11 @@ def choose(states: list[Any], day: date, minutes: int, block: int, longest: int,
     wanted_courses = {s["course_id"] for s in today if s["course_id"]}
     wanted_topics = {s["topic_id"] for s in today if s["topic_id"]}
     last = _last_planned(day)
+    current = guide.current()
+    if current is not None:  # only this term's courses, unless one has a test or a slot of its own
+        states = [s for s in states if s.course_id is None or s.course_id in current or s.course_id in soon or s.course_id in wanted_courses]
+    resting = guide.on_break()
+    light = resting and all(s.course_id is not None and s.course_id not in soon for s in states)  # only school work to offer
 
     def need(s: Any) -> tuple:
         return (s.id in avoid, s.id not in wanted_topics, not s.weak, not s.due, last.get(s.id, ""), s.id)
@@ -133,17 +139,21 @@ def choose(states: list[Any], day: date, minutes: int, block: int, longest: int,
                 max((last.get(s.id, "") for s in group), default=""), -sum(s.weak or s.due for s in group), -group[0].credits, cid)
 
     ordered = sorted(courses, key=rank)
-    total = min(cfg["subjects_per_day"], blocks)
+    total = 1 if light else min(cfg["subjects_per_day"], blocks)
+    if light:
+        blocks = 1
     n_research = min(cfg["research_per_day"], total, len(research))
     if total > 1 and ordered:  # keep room for a course and for research
         n_research = min(n_research, total - 1)
+    if resting and research and total > 1:  # one light course item, the rest research
+        n_research = min(total - 1, len(research))
     chosen = ordered[: total - n_research]
     n_research = min(total - len(chosen), len(research)) if len(chosen) < total - n_research else n_research
 
     picks: list[Any] = [courses[c][0] for c in chosen] + research[:n_research]
     # spare time goes to more topics from the chosen courses, a test course first and without the limit
     used = {c: 1 for c in chosen}
-    spare = blocks - len(picks)
+    spare = 0 if resting else blocks - len(picks)
     for cid in [c for c in chosen if c in soon]:
         while spare > 0 and used[cid] < min(len(courses[cid]), cfg["test_topics_per_day"]):
             picks.append(courses[cid][used[cid]])
@@ -197,7 +207,29 @@ def check_pick(day: str, topic_id: int) -> None:
         have = conn.execute("SELECT COUNT(*) AS n FROM activity a JOIN topic t ON t.id=a.topic_id WHERE a.date=? AND t.course_id=?", (day, row["id"])).fetchone()["n"]
     limit = settings()["topics_per_course"]
     if have >= limit:
-        raise ValueError(f"You already have {have} topics from {row['title']} that day (your limit is {limit}). Add a test date on the Timetable page to go past it.")
+        raise ValueError(f"You already have {have} topics from {row['title']} that day (your limit is {limit}). Add a test date on My plan to go past it.")
+
+
+def shown(day: date) -> set[int]:
+    with connect() as conn:
+        return {r["topic_id"] for r in conn.execute("SELECT topic_id FROM plan_shown WHERE date=?", (day.isoformat(),))}
+
+
+def remember(day: date, topic_ids: set[int]) -> None:
+    with connect() as conn:
+        conn.executemany("INSERT OR IGNORE INTO plan_shown (date, topic_id) VALUES (?,?)", [(day.isoformat(), i) for i in topic_ids if i])
+        conn.commit()
+
+
+def forget(day: date) -> None:
+    with connect() as conn:
+        conn.execute("DELETE FROM plan_day WHERE date=?", (day.isoformat(),))
+        conn.commit()
+
+
+def managed() -> bool:
+    """Once there is a timetable or a chosen list of courses, days are suggested and accepted."""
+    return active() or guide.current() is not None
 
 
 def offer(day: date) -> None:

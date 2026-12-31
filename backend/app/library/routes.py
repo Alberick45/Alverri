@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from . import attach
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
@@ -113,6 +114,14 @@ def index_status(folder_id: int) -> dict:
 @router.get("/resources")
 def list_resources(folder_id: int | None = None, include_hidden: bool = False) -> list[dict]:
     return service.list_resources(folder_id, include_hidden=include_hidden)
+
+
+@router.get("/attach")
+def attach_view(topic_id: int | None = None, course_id: int | None = None, search: str = Query("", max_length=200)) -> dict:
+    try:
+        return attach.view(topic_id, course_id, search)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.get("/search")

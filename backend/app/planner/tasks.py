@@ -109,7 +109,7 @@ def share(day: date, minutes: int, block: int, skip: set[int] = frozenset()) -> 
     todo = [t for t in open_tasks() if t["id"] not in skip]
     if not todo:
         return []
-    free_weekdays = {s["weekday"] for s in timetable.slots()}
+    free_weekdays = {s["weekday"] for s in timetable.slots()} or set(range(7))  # no timetable: any day
     urgent = any((date.fromisoformat(t["due"]) - day).days <= 1 for t in todo)
     room = minutes if urgent else max(block, int(minutes * timetable.settings()["task_share"]))
     out = []

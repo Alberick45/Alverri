@@ -14,6 +14,7 @@ import { StudyElsewhere } from "../today/StudyElsewhere";
 import { SourceList } from "./SourceList";
 import { RecallBox } from "./RecallBox";
 import { TopicPicker, type Topic } from "./TopicPicker";
+import { Files } from "../../components/Files";
 import type { Material } from "./types";
 
 const TABS = ["Recall", "Cards", "Practice", "Lessons", "Saved answers", "Learn with other tools"] as const;
@@ -85,6 +86,7 @@ export function StudyPage() {
               </button>
             ))}
           </div>
+          <Files topicId={material.topic.id} />
           {/* every tab stays mounted, so what you typed is still there when you come back */}
           <div className="tab-panel today-layout" hidden={tab !== "Recall"}>
             <div className="stack"><RecallBox material={material} onRate={record} /></div>

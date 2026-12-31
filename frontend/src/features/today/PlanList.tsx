@@ -6,7 +6,8 @@ export type Activity = { id: number; type: string; topic_id: number | null; topi
 
 const typeLabel: Record<string, string> = { learn: "Learn", recall: "Recall", research: "Research", practice: "Practice", do: "Do" };
 
-export function PlanList({ items, open, onDone, onRemove }: { open?: boolean; items: Activity[]; onDone: (id: number, at: DOMRect) => void; onRemove: (id: number) => void }) {
+export function PlanList({ items, open, quiet, onDone, onRemove }: { quiet?: boolean; open?: boolean; items: Activity[]; onDone: (id: number, at: DOMRect) => void; onRemove: (id: number) => void }) {
+  if (!items.length && quiet) return null;
   if (!items.length) {
     return (
       <div className="empty-plan">

@@ -10,6 +10,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from .. import db
+from ..db import MAIN
 from .config import load
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -54,17 +56,25 @@ def register_links() -> None:
     put(rf"{protocol}\shell\open\command", "", f'"{cmd}" /c ""{ROOT / "start.bat"}""')
 
 
+def _task(reminder_id: int) -> tuple[str, str]:
+    """Task name and what notify.py is given: each profile's reminders are its own."""
+    who = db.profile.get()
+    if who == MAIN:
+        return f"Reminder {reminder_id}", str(reminder_id)
+    return f"Reminder {who}-{reminder_id}", f"{reminder_id} {who}"
+
+
 def schedule(reminder_id: int, time: str, days: list[str]) -> None:
     register_links()
     _run(
-        "schedule.ps1", folder=load()["task_folder"], name=f"Reminder {reminder_id}", time=time, days=",".join(days),
+        "schedule.ps1", folder=load()["task_folder"], name=_task(reminder_id)[0], time=time, days=",".join(days),
         python=str(Path(sys.executable).with_name("pythonw.exe")), script=str(ROOT / "scripts" / "notify.py"),
-        argument=str(reminder_id), root=str(ROOT),
+        argument=_task(reminder_id)[1], root=str(ROOT),
     )
 
 
 def unschedule(reminder_id: int) -> None:
-    _run("unschedule.ps1", folder=load()["task_folder"], name=f"Reminder {reminder_id}")
+    _run("unschedule.ps1", folder=load()["task_folder"], name=_task(reminder_id)[0])
 
 
 def toast(title: str, body: str) -> None:

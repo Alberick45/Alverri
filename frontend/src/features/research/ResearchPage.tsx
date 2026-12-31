@@ -1,3 +1,4 @@
+import { Waiting } from "./Waiting";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion } from "motion/react";
@@ -64,6 +65,7 @@ export function ResearchPage() {
           <div><h1 className="page-title">Research board</h1><p className="page-sub">A question, its sources, what you found, and your draft. Export uses only what you saved.</p></div>
         </header>
       )}
+      {!topicId && <Waiting onAdded={() => window.dispatchEvent(new CustomEvent("alverri:plan-changed"))} />}
       {msg && <div className={`banner ${msg.error ? "banner-error" : "banner-ok"}`} role="status">{msg.text}</div>}
       <div className="study-bar">
         <select className="input" aria-label="Research topic" value={topicId || ""} onChange={(e) => setParams(e.target.value ? { topicId: e.target.value } : {})}>

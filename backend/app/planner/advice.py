@@ -6,6 +6,7 @@ from typing import Any
 
 from ..db import connect
 from ..quiz import service as quiz_service
+from ..tree import guide
 from . import behind, school, service, timetable
 
 
@@ -52,6 +53,11 @@ def courses(day: date) -> dict[str, Any]:
         weak = mastery is not None and mastery < 50
         left = tests.get(cid)
         missed, idle, times = item["missed"], item["idle"], quiet.get(cid, {}).get("times", 0)
+        current = guide.current()
+        if current is not None and cid not in current and left is None:
+            continue
+        if guide.on_break() and left is None:
+            continue
         allowed = max(1, round(usual)) + min(times, 3)          # missed sessions that are still ordinary for you
         gap = round(7 / usual) * 2 + times * cfg["nudge_days"]  # days without it that are still ordinary
         sessions = f"missed {missed} session{'s' if missed != 1 else ''}"
@@ -73,4 +79,5 @@ def courses(day: date) -> dict[str, Any]:
         out.append({"course_id": cid, "level": level, "message": message, "next_id": item["next_id"], "test": left is not None or weak,
                     "can_quiet": left is None, "credits": credits.get(cid, 0), "missed": missed})
     out.sort(key=lambda c: (c["level"], -c["credits"], -c["missed"]))
-    return {"courses": out[:4], "unopened": seen["unopened"], "days": seen["days"]}
+    return {"courses": out[:4], "unopened": 0 if guide.on_break() else seen["unopened"], "days": seen["days"],
+            "on_break": guide.on_break(), "ask_class": not guide.profile("grade") and guide.level() != "Learning on my own"}

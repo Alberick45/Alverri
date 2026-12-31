@@ -3,11 +3,13 @@ from __future__ import annotations
 import tomllib
 from datetime import date, datetime
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
+from ..tree import enrol
 from ..tree import service as tree_service
-from . import advice, interests, nowcheck, school, timetable
+from . import advice, interests, nowcheck, school, school_files, service, timetable, waiting
 
 router = APIRouter(prefix="/api/life", tags=["planner"])
 
@@ -44,13 +46,27 @@ class Term(BaseModel):
 @router.get("/school")
 def get_school() -> dict:
     presets = tomllib.loads(timetable._CONFIG.read_text(encoding="utf-8")).get("term_presets", [])
-    return {"classes": school.classes(), "term": school.term(), "presets": presets,
+    return {"classes": school.classes(), "term": school.term(), "presets": presets, "picture_prompt": enrol.config()["picture_prompt"],
             "courses": [{"id": c["id"], "title": c["title"]} for c in tree_service.list_courses() if c["status"] == "active"]}
 
 
 @router.post("/school/read")
 def read_classes(payload: Text) -> dict:
     return {"classes": school.parse(payload.text)}
+
+
+@router.post("/school/file")
+async def read_file(request: Request, name: str) -> dict:
+    # not a type a web page can send across sites without permission
+    if request.headers.get("content-type") != "application/octet-stream":
+        raise HTTPException(status_code=415, detail="Send the file as application/octet-stream")
+    limit = enrol.config()["max_file_mb"] * 1024 * 1024
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > limit:
+            raise HTTPException(status_code=413, detail="That file is too large")
+    return await run_in_threadpool(lambda: _checked(lambda: {"text": "\n".join(school_files.read(name, bytes(data)))}))
 
 
 @router.put("/school/classes")
@@ -85,18 +101,38 @@ def remove_interest(interest_id: int) -> dict:
 @router.post("/interests/{interest_id}/start")
 def start_interest(interest_id: int) -> dict:
     _checked(lambda: interests.start(interest_id, date.today()))
+    service.refresh(date.today())
     return interests.view()
 
 
 @router.post("/interests/stop")
 def stop_interest(finished: bool) -> dict:
     _checked(lambda: interests.stop(finished))
+    service.refresh(date.today())
     return interests.view()
 
 
 @router.get("/portfolio")
 def portfolio() -> dict:
     return {"prompt": _checked(interests.portfolio_prompt)}
+
+
+class Take(BaseModel):
+    title: str = Field(max_length=300)
+    topic_id: int | None = None
+    task_id: int | None = None
+    minutes: int = Field(15, ge=5, le=120)
+
+
+@router.get("/waiting")
+def get_waiting() -> list[dict]:
+    return waiting.waiting(date.today())
+
+
+@router.post("/waiting/add")
+def add_waiting(payload: Take) -> dict:
+    _checked(lambda: waiting.add(date.today(), payload.topic_id, payload.task_id, payload.title, payload.minutes))
+    return {"status": "added"}
 
 
 @router.get("/advice")

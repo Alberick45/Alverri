@@ -2,11 +2,14 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException
+from datetime import date
+
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from ..library import outline
-from . import from_file, organise, service, similar
+from ..planner import service as planner
+from . import curriculum_import, enrol, from_file, guide, organise, service, similar, sorting
 
 router = APIRouter(prefix="/api/tree", tags=["tree"])
 
@@ -61,6 +64,86 @@ def keep_both(payload: Pair) -> dict:
     return {"status": "saved"}
 
 
+class SchoolClass(BaseModel):
+    level: str
+    grade: str = ""
+    programme: str = ""
+    university: str = ""
+
+
+class Kept(BaseModel):
+    id: int
+    credits: float = 0
+
+
+class Enrol(BaseModel):
+    keep: list[Kept]
+    add: str = Field("", max_length=8000)
+
+
+class Break(BaseModel):
+    on: bool
+    until: str = ""
+
+
+@router.get("/welcome")
+def welcomed() -> dict:
+    return {"done": guide.profile("welcomed") == "1"}
+
+
+@router.post("/welcome")
+def finish_welcome(again: bool = False) -> dict:
+    guide.set_profile("welcomed", "" if again else "1")
+    return {"done": not again}
+
+
+@router.get("/school")
+def my_school() -> dict:
+    return enrol.view()
+
+
+@router.put("/school/class")
+def my_class(payload: SchoolClass) -> dict:
+    try:
+        enrol.set_class(payload.level, payload.grade, payload.programme, payload.university)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return enrol.view()
+
+
+@router.put("/school/courses")
+def my_courses(payload: Enrol) -> dict:
+    result = enrol.confirm([k.model_dump() for k in payload.keep], payload.add)
+    planner.refresh(date.today())
+    return {**enrol.view(), **result}
+
+
+@router.put("/school/break")
+def my_break(payload: Break) -> dict:
+    try:
+        enrol.set_break(payload.on, payload.until)
+        planner.refresh(date.today())
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return enrol.view()
+
+
+@router.post("/school/curriculum")
+async def add_curriculum(request: Request) -> dict:
+    # not a type a web page can send across sites without permission
+    if request.headers.get("content-type") != "application/octet-stream":
+        raise HTTPException(status_code=415, detail="Send the file as application/octet-stream")
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > 5 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="That file is over 5 MB")
+    try:
+        return curriculum_import.add(bytes(data))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
 @router.get("/courses")
 def list_courses(include_hidden: bool = False) -> list[dict]:
     return service.list_courses(include_hidden=include_hidden)
@@ -69,7 +152,9 @@ def list_courses(include_hidden: bool = False) -> list[dict]:
 @router.post("/courses", status_code=201)
 def create_course(payload: CourseCreate) -> dict:
     try:
-        return service.create_course(payload.title, payload.credits)
+        course = service.create_course(payload.title, payload.credits)
+        sorting.keep(course["id"])
+        return course
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
