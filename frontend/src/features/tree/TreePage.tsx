@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../../components/api";
 import { AddDrawer, type DrawerKind } from "./AddDrawer";
@@ -8,6 +8,11 @@ import { CoursePanel, TopicPanel } from "./TopicPanel";
 import { OrganiseDrawer, worthSorting, type Group } from "./OrganiseDrawer";
 import { TreeMap } from "./TreeMap";
 import type { Course, Resource, Tree } from "./types";
+
+// three.js is large, so it is fetched only when the map is opened
+import { Similar } from "./Similar";
+
+const Galaxy = lazy(() => import("./Galaxy"));
 
 type Sel = { kind: "topic" | "course"; id: number } | null;
 const OLD_KEY = "alverri.topicStatus";
@@ -33,6 +38,8 @@ export function TreePage() {
   const [filter, setFilter] = useState<Filter>("all");
   const [unsorted, setUnsorted] = useState<Group[]>([]);
   const [sorting, setSorting] = useState(false);
+  const [galaxy, setGalaxy] = useState(false);
+  const closeGalaxy = useCallback(() => setGalaxy(false), []);
   const [progress, setProgress] = useState<string | null>(null);
   const [drawer, setDrawer] = useState<DrawerKind | null>(null);
   const [source, setSource] = useState<{ file: Resource; courseId: number | null } | null>(null);
@@ -103,6 +110,7 @@ export function TreePage() {
         <div className="tree-slim-right">
           <input className="input tree-search-slim" aria-label="Search topics" placeholder="Search topics" value={query} onChange={(e) => setQuery(e.target.value)} />
           <button type="button" className="btn-secondary" onClick={() => setDrawer("topic")}>+ Topic</button>
+          <button type="button" className="btn-primary" onClick={() => setGalaxy(true)}>3D map</button>
         </div>
       </header>
 
@@ -115,6 +123,8 @@ export function TreePage() {
           <button type="button" className="btn-secondary" onClick={() => setSorting(true)}>Sort them into courses</button>
         </div>
       )}
+
+      <Similar onChanged={refresh} />
 
       <div className="map-layout">
         <TreeMap key={String(filter)} topics={visible} searching={!!q} startOpen={typeof filter === "number"} selectedId={topic?.id ?? null} onSelect={(id) => setSelected({ kind: "topic", id })} onAdd={() => (filter === "research" ? nav("/research") : setDrawer("topic"))} />
@@ -133,6 +143,12 @@ export function TreePage() {
           )}
         </aside>
       </div>
+
+      {galaxy && (
+        <Suspense fallback={<div className="galaxy-back"><p className="galaxy-bar">Building the map…</p></div>}>
+          <Galaxy courses={courses} topics={tree.topics} onClose={closeGalaxy} onPick={(id) => { setGalaxy(false); pick(id > 0 ? id : id === -1 ? "research" : "all"); }} />
+        </Suspense>
+      )}
 
       {sorting && <OrganiseDrawer groups={unsorted} onClose={() => setSorting(false)} onStarted={() => { setSorting(false); setMessage(null); setProgress("Reading your files..."); }} />}
 

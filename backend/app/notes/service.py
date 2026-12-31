@@ -5,6 +5,7 @@ from contextlib import closing
 from typing import Any
 
 from ..db import connect
+from ..textmatch import where
 
 
 def list_notes(topic_id: int) -> list[dict[str, Any]]:
@@ -31,3 +32,10 @@ def add_note(topic_id: int, title: str, kind: str, body: str) -> dict[str, Any]:
 def delete_note(note_id: int) -> None:
     with closing(connect()) as conn, conn:
         conn.execute("DELETE FROM saved_answer WHERE id = ?", (note_id,))
+
+
+def search(words: list[str], every: bool, limit: int) -> list[dict[str, Any]]:
+    test, params = where("title || ' ' || body", words, every)
+    with closing(connect()) as conn:
+        rows = conn.execute(f"SELECT topic_id, title, body AS text FROM saved_answer WHERE kind = 'text' AND {test} ORDER BY id DESC LIMIT ?", (*params, limit)).fetchall()
+    return [dict(r) for r in rows]

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, post } from "../../components/api";
 import type { PartProps } from "./types";
+import { pasteKeeping } from "../notes/paste";
 
 type Help = { prompts: { label: string; text: string }[]; searches: { name: string; url: string }[]; guides: { name: string; url: string }[]; apps: { name: string; url: string }[] };
 
@@ -46,7 +47,7 @@ export function Helper({ board, question, draft, onChange, onError }: PartProps 
       <p className="prompt-box">{prompt}</p>
       <div className="rate-row"><button type="button" className="btn-primary" onClick={copy}>Copy prompt</button>{links(help.apps)}</div>
 
-      <label className="field"><span>Paste the answer back</span><textarea className="input" value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="Paste the whole reply. Its sources, findings and links are picked out." /></label>
+      <label className="field"><span>Paste the answer back</span><textarea className="input" value={answer} onPaste={(e) => pasteKeeping(e, answer, setAnswer)} onChange={(e) => setAnswer(e.target.value)} placeholder="Paste the whole reply. Its sources, findings and links are picked out." /></label>
       <div className="rate-row"><button type="button" className="btn-secondary" disabled={!answer.trim()} onClick={bringBack}>Add to this board</button></div>
 
       <details className="add-card">

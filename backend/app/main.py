@@ -7,13 +7,18 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .backup.routes import router as backup_router
 from .brain.routes import router as brain_router
+from .browser.routes import router as browser_router
 from .config import settings
+from .find import router as find_router
 from .db import apply_migrations
 from .imports.routes import router as imports_router
+from .library import copies as library_copies
 from .library.routes import router as library_router
 from .models.routes import router as models_router
 from .notes.routes import router as notes_router
 from .planner.routes import router as planner_router
+from .planner.task_routes import router as planner_task_router
+from .quiz.course_routes import router as course_quiz_router
 from .quiz.routes import router as quiz_router
 from .reminders import service as reminders
 from .reminders.routes import router as reminders_router
@@ -40,6 +45,7 @@ app.add_middleware(
 @app.on_event("startup")
 def on_startup() -> None:
     apply_migrations()
+    library_copies.relocate()
     web_worker.start()
     reminders.resync_in_background()
 
@@ -50,10 +56,14 @@ def on_shutdown() -> None:
 
 
 app.include_router(tree_router)
+app.include_router(browser_router)
+app.include_router(find_router)
 app.include_router(models_router)
 app.include_router(library_router)
 app.include_router(planner_router)
+app.include_router(planner_task_router)
 app.include_router(quiz_router)
+app.include_router(course_quiz_router)
 app.include_router(brain_router)
 app.include_router(imports_router)
 app.include_router(research_router)

@@ -2,6 +2,7 @@
 user_agent = "Alverri/0.1 (local study planner)"
 wikis = ["en.wikipedia.org", "en.wikibooks.org", "en.wikiversity.org"]
 stack_sites = ["math", "or", "cs"]
+videos_per_topic = 3        # only when YOUTUBE_API_KEY is set in .env; each topic uses 1 of about 100 free searches a day
 
 pages_per_wiki = 1          # lessons kept from each wiki for a topic
 exercises_per_page = 2      # exercise or example sections kept from a wiki page
@@ -19,3 +20,18 @@ request_gap_seconds = 3     # between two requests to the same site
 
 # words too common to show a page is about the topic
 ignore_words = ["the", "and", "for", "with", "from", "into", "introduction", "overview", "summary", "exercises", "objectives", "chapter", "section", "unit", "part", "basic", "basics", "using", "other", "problem", "method", "theory"]
+
+# a course whose name contains the word asks these forums instead of stack_sites
+[stack_by_course]
+electr = ["electronics"]
+network = ["networkengineering"]
+datab = ["dba"]
+databse = ["dba"]
+signal = ["dsp"]
+robot = ["robotics"]
+arduino = ["arduino"]
+"web programming" = ["stackoverflow"]
+french = ["french"]
+algebra = ["math"]
+calculus = ["math"]
+operations = ["or", "math"]

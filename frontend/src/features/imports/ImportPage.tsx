@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { post } from "../../components/api";
+import { BrowserHistory } from "./BrowserHistory";
 import { TopicReview } from "./TopicReview";
 import type { Analysis, TopicDraft } from "./types";
 
@@ -119,6 +120,7 @@ export function ImportPage() {
             )}
           </section>
         )}
+        <BrowserHistory />
       </div>
     </div>
   );

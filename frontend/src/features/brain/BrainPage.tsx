@@ -1,3 +1,4 @@
+import { pasteKeeping } from "../notes/paste";
 import { useEffect, useState } from "react";
 
 type Topic = { id: number; title: string };
@@ -88,7 +89,7 @@ export function BrainPage() {
               </select>
             </label>
             <label className="field"><span>Your explanation</span>
-              <textarea className="input" style={{ minHeight: 120, resize: "vertical" }} value={text} onChange={(e) => setText(e.target.value)} placeholder="Explain it in your own words..." />
+              <textarea className="input" style={{ minHeight: 120, resize: "vertical" }} value={text} onPaste={(e) => pasteKeeping(e, text, setText)} onChange={(e) => setText(e.target.value)} placeholder="Explain it in your own words..." />
             </label>
             <button className="btn-primary" type="submit" disabled={!topicId || !text.trim()}>Save explanation</button>
           </form>

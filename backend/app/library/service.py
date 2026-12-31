@@ -10,13 +10,9 @@ from pathlib import Path
 from typing import Any
 
 from ..db import connect
-from . import folders
+from . import copies, folders
+from .readers import html_sections, pptx_sections
 
-SUPPORTED_EXTS = {".pdf", ".docx", ".md", ".txt"}
-
-
-def _norm_path(p: str) -> str:
-    return str(Path(p).expanduser().resolve())
 
 
 def _file_hash(path: Path) -> str:
@@ -96,7 +92,11 @@ def extract_sections(path: Path) -> list[tuple[str, str]]:
         return _read_md_file(path)
     if ext == ".txt":
         return _read_text_file(path)
-    return []
+    if ext == ".pptx":
+        return pptx_sections(path)
+    if ext in (".html", ".htm"):
+        return html_sections(path)
+    return []  # listed in the library, with nothing to search inside
 
 
 def _chunk_text(text: str, max_chars: int = 1200) -> list[str]:
@@ -119,38 +119,15 @@ def _chunk_text(text: str, max_chars: int = 1200) -> list[str]:
     return chunks
 
 
-def _is_under(child: Path, parent: Path) -> bool:
-    try:
-        child.resolve().relative_to(parent.resolve())
-        return True
-    except Exception:
-        return False
-
-
 def list_folders() -> list[dict[str, Any]]:
     with connect() as conn:
-        rows = conn.execute("SELECT id, path, added_at FROM library_folder ORDER BY added_at DESC").fetchall()
+        rows = conn.execute("SELECT id, path, source, added_at FROM library_folder ORDER BY added_at DESC").fetchall()
         return [dict(r) for r in rows]
 
 
 def add_folder(path: str) -> dict[str, Any]:
-    norm = _norm_path(path)
-    p = Path(norm)
-    if not p.exists() or not p.is_dir():
-        raise ValueError("Folder not found")
-    with connect() as conn:
-        existing = conn.execute("SELECT id, path FROM library_folder").fetchall()
-        for row in existing:
-            ep = Path(row["path"])
-            if _is_under(p, ep) or _is_under(ep, p):
-                if str(ep.resolve()) == str(p.resolve()):
-                    out = conn.execute("SELECT id, path, added_at FROM library_folder WHERE id=?", (row["id"],)).fetchone()
-                    return dict(out)
-                raise ValueError(f"This folder overlaps with an already added folder: {row['path']}. Remove one or choose a different folder to avoid indexing the same files twice.")
-        conn.execute("INSERT OR IGNORE INTO library_folder (path) VALUES (?)", (norm,))
-        conn.commit()
-        row = conn.execute("SELECT id, path, added_at FROM library_folder WHERE path = ?", (norm,)).fetchone()
-        return dict(row)
+    folder_id = copies.add(path)
+    return next(f for f in list_folders() if f["id"] == folder_id)
 
 
 def remove_folder(folder_id: int) -> None:
@@ -159,7 +136,7 @@ def remove_folder(folder_id: int) -> None:
         conn.commit()
 
 
-def _upsert_resource(conn: sqlite3.Connection, folder_id: int, path: Path) -> tuple[int, bool]:
+def _upsert_resource(conn: sqlite3.Connection, folder_id: int, path: Path, unread: list[str]) -> tuple[int, bool]:
     norm = str(path.resolve())
     stat = path.stat()
     mtime_ns = stat.st_mtime_ns
@@ -168,6 +145,12 @@ def _upsert_resource(conn: sqlite3.Connection, folder_id: int, path: Path) -> tu
         "SELECT r.id, r.hash, r.status, ri.mtime_ns, ri.size_bytes FROM resource r JOIN resource_index ri ON ri.resource_id = r.id WHERE r.path_or_url = ?",
         (norm,),
     ).fetchone()
+    if not existing:
+        # left behind when its folder was removed: take it back, links and all
+        orphan = conn.execute("SELECT id, status FROM resource WHERE path_or_url = ?", (norm,)).fetchone()
+        if orphan:
+            conn.execute("INSERT INTO resource_index (resource_id, folder_id, mtime_ns, size_bytes) VALUES (?, ?, 0, 0)", (orphan["id"], folder_id))
+            existing = {"id": orphan["id"], "status": orphan["status"], "hash": "", "mtime_ns": 0, "size_bytes": -1}
     if existing and str(existing["status"] or "active") == "removed":
         return int(existing["id"]), False
     if existing and int(existing["mtime_ns"]) == mtime_ns and int(existing["size_bytes"]) == size_bytes:
@@ -201,7 +184,11 @@ def _upsert_resource(conn: sqlite3.Connection, folder_id: int, path: Path) -> tu
             (resource_id, folder_id, mtime_ns, size_bytes),
         )
 
-    sections = extract_sections(path)
+    try:
+        sections = extract_sections(path)
+    except Exception:  # one damaged or locked file must not stop the rest
+        sections = []
+        unread.append(path.name)
     chunk_index = 0
     for page_or_section, text in sections:
         for chunk in _chunk_text(text):
@@ -219,48 +206,41 @@ def _upsert_resource(conn: sqlite3.Connection, folder_id: int, path: Path) -> tu
 
 
 def index_folder(folder_id: int, progress: dict[str, Any] | None = None) -> dict[str, Any]:
+    failed = copies.bring_in(folder_id, progress)
+    unread: list[str] = []
     with connect() as conn:
-        folder = conn.execute("SELECT id, path FROM library_folder WHERE id = ?", (folder_id,)).fetchone()
-        if not folder:
-            raise ValueError("Folder not found")
-        root = Path(folder["path"])
-        if not root.exists():
-            raise ValueError("Folder no longer exists on disk")
+        folder = conn.execute("SELECT path FROM library_folder WHERE id = ?", (folder_id,)).fetchone()
+        files = list(copies.walk(Path(folder["path"])))
 
         scanned = 0
         indexed = 0
         skipped = 0
         seen_paths: set[str] = set()
-        for dirpath, _, filenames in os.walk(root):
-            for name in filenames:
-                path = Path(dirpath) / name
-                if path.suffix.lower() not in SUPPORTED_EXTS:
-                    continue
-                norm = str(path.resolve())
-                # avoid double-indexing when overlapping folders exist
-                owner = conn.execute(
-                    "SELECT ri.folder_id FROM resource r JOIN resource_index ri ON ri.resource_id=r.id WHERE r.path_or_url=?",
-                    (norm,),
-                ).fetchone()
-                if owner and int(owner["folder_id"]) != folder_id:
-                    continue
-                seen_paths.add(norm)
-                if progress is not None:
-                    progress["current_file"] = name
-                    progress["status"] = "running"
-                _, changed = _upsert_resource(conn, folder_id, path)
-                scanned += 1
-                if changed:
-                    indexed += 1
-                else:
-                    skipped += 1
-                if progress is not None:
-                    progress["scanned"] = scanned
-                    progress["indexed"] = indexed
-                    progress["skipped"] = skipped
-                    progress["current_file"] = name
-                if scanned % 10 == 0:
-                    conn.commit()
+        for path in files:
+            norm = str(path.resolve())
+            # avoid double-indexing when another folder already holds this file
+            owner = conn.execute(
+                "SELECT ri.folder_id FROM resource r JOIN resource_index ri ON ri.resource_id=r.id WHERE r.path_or_url=?",
+                (norm,),
+            ).fetchone()
+            if owner and int(owner["folder_id"]) != folder_id:
+                continue
+            seen_paths.add(norm)
+            if progress is not None:
+                progress.update({"phase": "reading", "status": "running", "current_file": path.name, "total": len(files)})
+            try:
+                _, changed = _upsert_resource(conn, folder_id, path, unread)
+            except OSError:
+                failed.append(path.name)
+                continue
+            conn.commit()  # the list fills as it goes, and a restart carries on from here
+            scanned += 1
+            if changed:
+                indexed += 1
+            else:
+                skipped += 1
+            if progress is not None:
+                progress.update({"scanned": scanned, "indexed": indexed, "skipped": skipped})
 
         # remove missing files that belonged to this folder (only active ones)
         rows = conn.execute(
@@ -269,13 +249,15 @@ def index_folder(folder_id: int, progress: dict[str, Any] | None = None) -> dict
         ).fetchall()
         removed = 0
         for r in rows:
-            if r["path_or_url"] not in seen_paths:
+            # a file still on disk (say, one that would not copy) keeps its record and links
+            if r["path_or_url"] not in seen_paths and not Path(r["path_or_url"]).exists():
                 conn.execute("DELETE FROM resource WHERE id = ?", (r["id"],))
                 conn.execute("DELETE FROM resource_fts WHERE resource_id = ?", (str(r["id"]),))
                 removed += 1
 
         conn.commit()
-        result = {"folder_id": folder_id, "scanned": scanned, "indexed": indexed, "skipped": skipped, "removed": removed}
+        result = {"folder_id": folder_id, "scanned": scanned, "indexed": indexed, "skipped": skipped, "removed": removed,
+                  "failed": failed, "unread": unread}
         if progress is not None:
             progress.update(result)
         return result

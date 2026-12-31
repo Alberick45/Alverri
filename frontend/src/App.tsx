@@ -3,7 +3,9 @@ import { Layout } from "./components/Layout";
 import { BackupPage } from "./features/backup/BackupPage";
 import { HelpPage } from "./features/help/HelpPage";
 import { RemindersPage } from "./features/reminders/RemindersPage";
+import { TimetablePage } from "./features/timetable/TimetablePage";
 import { TodayPage } from "./features/today/TodayPage";
+import { QuizPage } from "./features/quiz/QuizPage";
 import { TreePage } from "./features/tree/TreePage";
 import { StudyPage } from "./features/study/StudyPage";
 import { BrainPage } from "./features/brain/BrainPage";
@@ -16,6 +18,8 @@ export function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<TodayPage />} />
+        <Route path="/timetable" element={<TimetablePage />} />
+        <Route path="/quiz" element={<QuizPage />} />
         <Route path="/tree" element={<TreePage />} />
         <Route path="/library" element={<LibraryPage />} />
         <Route path="/import" element={<ImportPage />} />

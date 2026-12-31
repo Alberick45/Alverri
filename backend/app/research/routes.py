@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
-from fastapi.responses import PlainTextResponse
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import FileResponse, PlainTextResponse
 from pydantic import BaseModel
 
 from ..handoff import service as handoff
-from . import export, helpers, service
+from . import export, files, helpers, previews, reading, service
 
 router = APIRouter(prefix="/api/research", tags=["research"])
 
@@ -61,9 +61,37 @@ def check_source(item_id: int) -> dict:
     return {"status": "checked"}
 
 
+@router.get("/file")
+def open_file(path: str) -> FileResponse:
+    found = _checked(lambda: files.locate(path))
+    kind = files.INLINE.get(found.suffix.lower())
+    return FileResponse(found, media_type=kind or "application/octet-stream", filename=found.name,
+                        content_disposition_type="inline" if kind else "attachment", headers={"X-Content-Type-Options": "nosniff"})
+
+
+@router.post("/{topic_id}/files", status_code=201)
+async def attach(topic_id: int, name: str, request: Request) -> dict:
+    # this content type cannot be sent by another web page without permission this server never gives
+    if request.headers.get("content-type") != "application/octet-stream":
+        raise HTTPException(status_code=415, detail="Send the file as it is.")
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > files.max_bytes():
+            raise HTTPException(status_code=413, detail=f"That file is larger than {files.max_bytes() // 1024 // 1024} MB.")
+    return {"path": _checked(lambda: files.save(topic_id, name, bytes(data)))}
+
+
 @router.get("/{topic_id}")
 def board(topic_id: int) -> dict:
-    return {**_checked(lambda: service.get_board(topic_id)), "latex_installed": export.latex_installed()}
+    found = _checked(lambda: service.get_board(topic_id))
+    return {**found, "latex_installed": export.latex_installed(), "findings": reading.present(found["findings"]),
+            "sources": [{**s, "preview": previews.saved(s["url"]) if s["url"] else None} for s in found["sources"]]}
+
+
+@router.post("/sources/{item_id}/preview")
+def preview_source(item_id: int) -> dict:
+    return _checked(lambda: previews.fetch(service.source_url(item_id)))
 
 
 @router.put("/{topic_id}")
@@ -80,6 +108,18 @@ def add_source(topic_id: int, payload: Source) -> dict:
 @router.post("/{topic_id}/findings", status_code=201)
 def add_finding(topic_id: int, payload: Finding) -> dict:
     return {"id": _checked(lambda: service.add_finding(topic_id, payload.text, payload.source_id))}
+
+
+@router.put("/sources/{item_id}")
+def edit_source(item_id: int, payload: Source) -> dict:
+    _checked(lambda: service.update_source(item_id, payload.model_dump()))
+    return {"status": "saved"}
+
+
+@router.put("/findings/{item_id}")
+def edit_finding(item_id: int, payload: Finding) -> dict:
+    _checked(lambda: service.update_finding(item_id, payload.text, payload.source_id))
+    return {"status": "saved"}
 
 
 @router.delete("/sources/{item_id}")

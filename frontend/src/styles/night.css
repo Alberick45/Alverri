@@ -1,0 +1,72 @@
+/* Night theme. Most colour comes from the tokens; the rest covers places where app.css names a light colour. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --primary: #b4a7ff;
+  --primary-container: #6d5cf0;
+  --primary-soft: rgba(139, 124, 255, 0.17);
+  --bg: #0d0d17;
+  --surface: #0d0d17;
+  --surface-low: #1c1c2d;
+  --surface-container: #23233a;
+  --surface-high: #2c2c47;
+  --card: #151523;
+  --ink: #ececf6;
+  --ink-muted: #b4b3cc;
+  --outline: #8b8aa8;
+  --outline-var: #2f2e4a;
+  --success: #4ade80;
+  --success-bg: rgba(34, 197, 94, 0.14);
+  --warn: #fbbf24;
+  --warn-bg: rgba(245, 158, 11, 0.14);
+  --danger: #f87171;
+  --shadow-card: 0 8px 28px -8px rgba(0, 0, 0, 0.55);
+  --shadow-float: 0 16px 44px -10px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(139, 124, 255, 0.12);
+}
+
+[data-theme="dark"] .ambient {
+  background:
+    radial-gradient(ellipse 900px 500px at 10% -5%, rgba(109, 92, 240, 0.22), transparent 70%),
+    radial-gradient(ellipse 600px 400px at 90% 5%, rgba(45, 212, 191, 0.10), transparent 70%),
+    radial-gradient(ellipse 500px 500px at 70% 95%, rgba(168, 85, 247, 0.10), transparent 70%),
+    var(--bg);
+}
+[data-theme="dark"] .ambient-orb { opacity: 0.12; filter: blur(30px); }
+
+[data-theme="dark"] :is(.sidebar) { background: rgba(17, 17, 29, 0.82); border-color: var(--outline-var); }
+[data-theme="dark"] :is(.sidebar-foot, .panel, .card, .map-panel, .modal-panel, .drawer-panel, .add-menu, .picker-folder, .picker-file, .type-chip, .course-chip.ghost, .parent-chip, .map-zoom button, .map-legend) {
+  background: var(--card); border-color: var(--outline-var); color: var(--ink);
+}
+[data-theme="dark"] :is(.pill, .input, .activity, .row, .result-card, .review-card, .passage, .folder-group, .tree-node-card, .course-chip, .map-node, .choice, .btn-ghost) {
+  background-color: var(--surface-low); border-color: var(--outline-var); color: var(--ink);
+}
+[data-theme="dark"] :is(.row, .file-row, .folder-files, .link-bar) { border-color: var(--outline-var); }
+[data-theme="dark"] .row { background-color: transparent; }
+[data-theme="dark"] .activity { border-left-color: var(--type); }
+[data-theme="dark"] .tree-node-card:hover { background: var(--surface-container); }
+[data-theme="dark"] .map-canvas { background-color: #11111d; background-image: radial-gradient(#34335a 1px, transparent 1px); border-color: var(--outline-var); }
+[data-theme="dark"] .map-node.selected { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(139, 124, 255, 0.3); }
+[data-theme="dark"] .map-node.map-node-empty { border-color: var(--primary-container); }
+[data-theme="dark"] :is(.map-node-title, .map-panel-label, .map-panel-title) { color: var(--ink); }
+[data-theme="dark"] :is(.map-node-sub, .map-panel-kicker, .map-panel-status, .map-panel-note) { color: var(--ink-muted); }
+[data-theme="dark"] :is(.map-panel-row, .type-chip.active, .picker-folder.active, .picker-file.selected, .course-chip.active) { background: var(--primary-soft); color: var(--ink); }
+[data-theme="dark"] .course-chip.active { background: var(--primary-container); color: #fff; }
+[data-theme="dark"] .btn-primary { background-color: var(--primary-container); color: #fff; }
+[data-theme="dark"] .btn-secondary { background: var(--primary-soft); color: var(--primary); border-color: rgba(139, 124, 255, 0.35); }
+[data-theme="dark"] .btn-secondary:hover { background: rgba(139, 124, 255, 0.3); }
+[data-theme="dark"] :is(.tag, .kind-pill, .multi-pill, .card-icon) { background: var(--primary-soft); color: #c7bfff; }
+[data-theme="dark"] :is(.tag.recall, .kind-personal, .card-icon.amber) { background: var(--warn-bg); color: #fcd34d; }
+[data-theme="dark"] :is(.tag.practice, .card-icon.green) { background: var(--success-bg); color: #86efac; }
+[data-theme="dark"] :is(.tag.research, .kind-research) { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; }
+[data-theme="dark"] .banner { background: var(--surface-low); color: var(--ink); border-color: var(--outline-var); }
+[data-theme="dark"] .banner-error { background: rgba(248, 113, 113, 0.14); color: #fecaca; border-color: rgba(248, 113, 113, 0.35); }
+[data-theme="dark"] .banner-ok { background: var(--success-bg); color: #bbf7d0; border-color: rgba(74, 222, 128, 0.3); }
+[data-theme="dark"] .choice.right { background: var(--success-bg); border-color: #4ade80; }
+[data-theme="dark"] .choice.wrong { background: rgba(248, 113, 113, 0.14); border-color: #f87171; }
+[data-theme="dark"] :is(.result-snippet mark, .result-snippet [data-match]) { background: rgba(245, 158, 11, 0.3); color: #fff; }
+[data-theme="dark"] .scene-banner { filter: saturate(0.9) brightness(0.86); }
+[data-theme="dark"] .nav-icon { color: #9897b5; }
+[data-theme="dark"] .nav-link.active .nav-icon { color: var(--primary); }
+[data-theme="dark"] :is(.map-panel-file-box, .map-fold, .tree-toggle, .picker-file, .hero-chip) { background: var(--surface-low); border-color: var(--outline-var); color: var(--ink); }
+[data-theme="dark"] .map-panel-file { color: var(--ink); }
+[data-theme="dark"] .activity-time { background: var(--primary-soft); color: #c7bfff; }
+[data-theme="dark"] .note-page { border-color: var(--outline-var); }

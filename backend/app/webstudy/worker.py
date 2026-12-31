@@ -15,6 +15,12 @@ state = {"now": "", "offline": False}
 def _turn() -> int:
     """Do one topic if there is one. Returns how long to rest, in seconds."""
     cfg = load()
+    if service.enabled():
+        try:  # lessons saved by an older page reader are put right first
+            if service.repair() >= 0:
+                return cfg["pause_seconds"]
+        except (OSError, ValueError):
+            return cfg["offline_seconds"]
     topic = service.next_topic() if service.enabled() else None
     if not topic:
         return cfg["idle_seconds"]

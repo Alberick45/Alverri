@@ -54,7 +54,7 @@ export function BackupPage() {
 
       <section className="panel" style={{ display: "grid", gap: 14, justifyItems: "start", marginTop: 18 }}>
         <h3 className="panel-title">Export all my data</h3>
-        <p className="panel-sub">One zip with your courses, topics, study history, research, imports and settings. Your own notes and PDF files are not copied into it, so keep those folders too. Anyone who has the zip can read what is in it.</p>
+        <p className="panel-sub">One zip with your courses, topics, study history, research, imports and settings. Your notes and PDF files are not in the zip: copy the backend/data/files folder too. Anyone who has the zip can read what is in it.</p>
         <button type="button" className="btn-primary" disabled={busy} onClick={download}>Export</button>
       </section>
 

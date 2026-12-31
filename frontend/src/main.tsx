@@ -11,7 +11,15 @@ import "@fontsource/space-grotesk/latin-700.css";
 import "./styles/tokens.css";
 import "./styles/app.css";
 import "./styles/features.css";
+import "./styles/modern.css";
+import "./styles/night.css";
+import "./styles/pages.css";
+import "./styles/code.css";
+import "./styles/research.css";
 import { App } from "./App";
+
+// set the theme before the first paint, so there is no white flash
+document.documentElement.dataset.theme = localStorage.getItem("alverri.theme") === "light" ? "light" : "dark";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

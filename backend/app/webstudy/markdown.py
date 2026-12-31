@@ -5,6 +5,8 @@ import re
 
 from lxml import html as lxml_html
 
+from . import mathml
+
 _SKIP_TAGS = {"script", "style", "figure", "img", "noscript", "iframe", "form", "button", "input"}
 _SKIP_CLASSES = {"toc", "infobox", "navbox", "reflist", "references", "mw-editsection", "reference", "metadata",
                  "noprint", "sidebar", "hatnote", "mbox-small", "ambox", "mw-empty-elt", "thumb", "catlinks"}
@@ -14,10 +16,16 @@ _END_HEADINGS = {"references", "see also", "external links", "further reading", 
 def _tex(node) -> str | None:
     found = node.xpath('.//annotation[@encoding="application/x-tex"]/text()') or node.xpath(".//img/@alt")
     if not found:
-        return None
+        math = node if node.tag == "math" else node.find(".//math")
+        return (_trim(mathml.tex(math)) or None) if math is not None else None
     tex = found[0].strip()
     wrapped = re.fullmatch(r"\{\\(?:display|text)style\s*(.*)\}", tex, re.S)
-    return (wrapped.group(1) if wrapped else tex).strip()
+    return _trim(wrapped.group(1) if wrapped else tex)
+
+
+def _trim(tex: str) -> str:
+    """Drop spacing commands left at the end; a lone backslash there breaks the equation."""
+    return re.sub(r"(?:(?<!\\)\\[ ,;]?|\s)+$", "", tex.strip())
 
 
 def _inline(node) -> str:
@@ -33,11 +41,14 @@ def _piece(node) -> str:
     if not isinstance(node.tag, str):
         return ""
     classes = set((node.get("class") or "").split())
-    if "mwe-math-element" in classes:
+    if node.tag == "math" or "mwe-math-element" in classes:
         tex = _tex(node)
         return f"${tex}$" if tex else ""
     if node.tag in _SKIP_TAGS or classes & _SKIP_CLASSES:
         return ""
+    if node.tag == "code":
+        code = node.text_content().strip()
+        return f"`{code}`" if code and "`" not in code else code
     inner = _inline(node)
     if node.tag in ("b", "strong") and inner.strip():
         return f"**{inner.strip()}**"
@@ -60,6 +71,9 @@ def _blocks(node, out: list[str]) -> None:
         if not isinstance(child.tag, str) or child.tag in _SKIP_TAGS or set((child.get("class") or "").split()) & _SKIP_CLASSES:
             continue
         tag = child.tag
+        if tag == "math" or "mwe-math-element" in (child.get("class") or "").split():
+            out.append(_piece(child))
+            continue
         if re.fullmatch(r"h[1-6]", tag):
             out.append("#" * max(2, min(4, int(tag[1]))) + " " + _inline(child).strip())
         elif tag == "p":
@@ -70,11 +84,19 @@ def _blocks(node, out: list[str]) -> None:
         elif tag == "table":
             out.append(_table(child))
         elif tag == "pre":
-            out.append("```\n" + child.text_content().strip("\n") + "\n```")
+            marked = " ".join(n.get("class") or "" for n in (child, node, *child.findall("code")))
+            lang = re.search(r"(?:language|lang|mw-highlight-lang)-([\w+#-]+)", marked)
+            out.append(f"```{lang.group(1) if lang else ''}\n" + child.text_content().strip("\n") + "\n```")
         elif tag == "dl":
             out.extend(_inline(part).strip() for part in child)
         else:
             _blocks(child, out)
+
+
+def _displayed(block: str) -> str:
+    """An equation on a line of its own is shown large and centred."""
+    alone = re.fullmatch(r"\$([^$]+)\$\s*([.,;]?)", block.strip())
+    return f"$$\n{alone.group(1)}{alone.group(2)}\n$$" if alone else block
 
 
 def to_markdown(source: str, limit: int) -> str:
@@ -83,7 +105,7 @@ def to_markdown(source: str, limit: int) -> str:
     out: list[str] = []
     _blocks(lxml_html.fragment_fromstring(source, create_parent="div"), out)
     kept, size = [], 0
-    for block in filter(str.strip, out):
+    for block in map(_displayed, filter(str.strip, out)):
         if block.startswith("#") and block.lstrip("# ").strip().lower() in _END_HEADINGS:
             break
         if size + len(block) > limit and kept:

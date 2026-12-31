@@ -30,6 +30,14 @@ def _copy_database(target: Path) -> None:
         copy.execute("PRAGMA journal_mode = DELETE")
 
 
+def snapshot(label: str) -> str:
+    """A copy of the database kept beside it, taken before a change that cannot be undone."""
+    database = get_db_path()
+    target = database.with_name(f"{database.stem}-before-{label}-{datetime.now():%Y%m%d-%H%M%S-%f}.db")
+    _copy_database(target)
+    return target.name
+
+
 def export(preferences: dict[str, str]) -> tuple[Path, str]:
     """Write the backup zip to a temporary folder. The caller removes that folder after sending it."""
     folder = Path(tempfile.mkdtemp(prefix="alverri-export-"))

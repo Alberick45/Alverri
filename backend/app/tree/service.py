@@ -164,6 +164,18 @@ def get_tree() -> dict[str, Any]:
     return {"topics": list(by_id.values()), "links": links, "roots": roots, "hidden": hidden}
 
 
+def rename_topic(topic_id: int, title: str) -> dict[str, Any]:
+    title = " ".join(title.split())
+    if not title or len(title) > 200:
+        raise ValueError("A topic needs a name of up to 200 characters")
+    with connect() as conn:
+        if not _topic_exists(conn, topic_id):
+            raise ValueError("Topic not found")
+        conn.execute("UPDATE topic SET title=? WHERE id=?", (title, topic_id))
+        conn.commit()
+    return {"id": topic_id, "title": title}
+
+
 def set_topic_status(topic_id: int, status: str) -> dict[str, Any]:
     if status not in ("active", "done", "archived", "deleted"):
         raise ValueError("Invalid status")

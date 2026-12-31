@@ -1,6 +1,6 @@
-"""Bring research over from a Research Knowledge Vault export (alverri-import.zip).
+"""Bring research over from the Research Knowledge Vault: its alverri-import.zip or its full .json backup.
 
-Only the list inside the zip (manifest.json) is read. Its text is data, never instructions.
+From a zip only the list inside (manifest.json) is read. All text is data, never instructions.
 Items with no topic are the vault's index of computer folders, not research, so they are left out.
 """
 from __future__ import annotations
@@ -16,6 +16,7 @@ from ..db import connect, get_db_path
 from ..imports.parser import norm_topic_name
 from ..research import service as research
 from ..tree import service as tree
+from . import full_backup
 
 _AS_SOURCE = {"link", "source", "video", "image", "audio"}
 
@@ -23,8 +24,13 @@ _AS_SOURCE = {"link", "source", "video", "image", "audio"}
 def _read(path: str) -> tuple[list[dict[str, Any]], dict[str, str]]:
     """Items that sit in a topic, and topic names by their vault id."""
     file = Path(path.strip().strip('"'))
+    if file.suffix.lower() == ".json" and file.is_file():
+        try:
+            return full_backup.read(json.loads(file.read_text(encoding="utf-8-sig")))
+        except (json.JSONDecodeError, UnicodeDecodeError, KeyError, TypeError, AttributeError):
+            raise ValueError("That is not a Research Vault backup") from None
     if file.suffix.lower() != ".zip" or not file.is_file():
-        raise ValueError("Choose the alverri-import .zip file")
+        raise ValueError("Choose a Research Vault .json backup or alverri-import .zip")
     try:
         with zipfile.ZipFile(file) as z:
             data = json.loads(z.read("manifest.json"))
@@ -40,6 +46,8 @@ def _shape(item: dict[str, Any]) -> dict[str, str]:
     title = str(item.get("title") or "").strip()
     body = str(item.get("body") or "").strip()
     url = str(item.get("url") or "").strip()
+    if "file" in item:
+        return {"kind": "file", "title": title, "url": "", "text": ""}
     if item.get("type") in _AS_SOURCE and url:
         return {"kind": "source", "title": title or url, "url": url, "text": body}
     text = body if not title or body.startswith(title) else f"{title}\n{body}".strip()
@@ -58,7 +66,7 @@ def preview(path: str) -> list[dict[str, Any]]:
                 continue
             seen.add((key, shaped["url"]))
         topic = topics.setdefault(key, {"id": item["topic_id"], "title": names[item["topic_id"]], "items": []})
-        topic["items"].append({"id": item["id"], "kind": shaped["kind"], "title": shaped["title"] or shaped["text"][:80], "url": shaped["url"]})
+        topic["items"].append({"id": item["id"], "kind": shaped["kind"], "title": (shaped["title"] or shaped["text"])[:100], "url": shaped["url"][:200]})
     return sorted(topics.values(), key=lambda t: t["title"].lower())
 
 
@@ -95,6 +103,11 @@ def apply(path: str, item_ids: list[str]) -> dict[str, Any]:
         texts = {f["text"] for f in board["findings"]}
         for item in group:
             shaped = _shape(item)
+            if shaped["kind"] == "file":
+                saved = full_backup.save_file(names[vault_id], item)
+                where = saved.relative_to(full_backup.files_root()).as_posix()
+                shaped = {"kind": "note", "title": shaped["title"], "url": "",
+                          "text": f"{shaped['title']}\nFile saved in your Alverri files folder: {where}"}
             source_id = None
             if shaped["kind"] == "source":
                 if shaped["url"] in urls:

@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 
 type Scene = "auto" | "calm" | "harmattan" | "rain" | "snow" | "autumn" | "exams";
 type Wind = "calm" | "breezy" | "windy";
@@ -33,7 +33,7 @@ function pickAuto(country: string, dateStr: string, exam: boolean): Exclude<Scen
   return "rain";
 }
 
-export function SceneBanner() {
+export function SceneBanner({ title, line, aside }: { title: string; line: string; aside: ReactNode }) {
   const saved = (localStorage.getItem("alverri.scene") as Scene) || "auto";
   const savedCountry = localStorage.getItem("alverri.country") || "Ghana";
   const savedExam = localStorage.getItem("alverri.exam") === "1";
@@ -74,7 +74,9 @@ export function SceneBanner() {
         {active === "exams" && <div className="exam-sparkles"><span /><span /><span /></div>}
       </div>
       <div className="scene-copy">
-        <h2 className="hero-title" style={{ marginBottom: 6 }}>{label[active]}</h2>
+        <div className="hero-kicker">{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })} · {label[active]}</div>
+        <h1 className="hero-title">{title}</h1>
+        <p className="hero-line">{line}</p>
         <details className="scene-settings"><summary>Scene settings</summary>
         <div className="scene-controls">
           <label className="scene-control"><span>Scene</span>
@@ -91,6 +93,7 @@ export function SceneBanner() {
         </div>
         </details>
       </div>
+      <div className="scene-aside">{aside}</div>
     </div>
   );
 }

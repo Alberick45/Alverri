@@ -1,6 +1,22 @@
 # Research help: prompts for any AI, search links and writing guides. Edit or add your own.
 # In prompts, {question} and {draft} are filled from the board. In search links, {q} is your question.
 
+# largest picture or document you can attach to a board
+max_file_mb = 50
+
+# reading view
+words_per_minute = 200
+preview_chars = 220
+keywords_per_finding = 5
+# words too ordinary to be a keyword
+common_words = "across text texts key characteristics tip the and for are was were has have had with from that this these those they them their there here its his her your you our can could may might will would should must not but all any some such other more most many much very also into onto over under between through about after before during while when where which who whom what how why than then thus only just each both few same own too been being is be by on in at of to as or an a if so do does did no nor up out off one two three first second new used use uses using make makes made like get gets way ways well even still often example examples include includes including called known based provide provides provided allow allows type types different common need needs help helps important without within against because however therefore rather another every several certain possible per via etc http https www com org information data system systems user users computer software device devices"
+
+# "Get titles and pictures" on the Sources tab: each link is visited once, when you press it
+user_agent = "Alverri/0.3 (local study planner)"
+preview_timeout_seconds = 12
+preview_page_kb = 1500
+preview_image_mb = 4
+
 # added to prompts whose answers you paste back into the board
 reply_format = """End your reply with these lines, one item per line, so I can paste it into my planner:
 SOURCE: title | authors separated by ; | year | journal or venue | link

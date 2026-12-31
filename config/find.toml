@@ -1,0 +1,6 @@
+# How the helper searches your own material. Nothing is sent anywhere.
+per_kind = 4          # most results shown from each place
+snippet_chars = 140
+
+# words in a question that say nothing about the subject
+filler = ["the", "and", "for", "with", "about", "from", "into", "that", "this", "these", "those", "what", "where", "when", "which", "why", "how", "does", "did", "can", "could", "would", "should", "please", "help", "want", "need", "dont", "don", "not", "understand", "understanding", "explain", "learn", "study", "show", "find", "take", "give", "tell", "know", "example", "examples", "more", "some", "any", "get", "got", "have", "has", "are", "was", "you", "your", "topic", "confused", "stuck", "again", "really", "just", "like"]

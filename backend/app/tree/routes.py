@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from ..library import outline
-from . import from_file, organise, service
+from . import from_file, organise, service, similar
 
 router = APIRouter(prefix="/api/tree", tags=["tree"])
 
@@ -32,6 +34,31 @@ class StatusUpdate(BaseModel):
 @router.get("")
 def get_tree() -> dict:
     return service.get_tree()
+
+
+class Pair(BaseModel):
+    kind: Literal["course", "topic"]
+    keep: int
+    drop: int
+
+
+@router.get("/similar")
+def find_similar() -> dict:
+    return similar.find()
+
+
+@router.post("/similar/merge")
+def merge_similar(payload: Pair) -> dict:
+    try:
+        return {"backup": similar.merge(payload.kind, payload.keep, payload.drop)}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/similar/different")
+def keep_both(payload: Pair) -> dict:
+    similar.not_same(payload.kind, payload.keep, payload.drop)
+    return {"status": "saved"}
 
 
 @router.get("/courses")
@@ -64,6 +91,18 @@ def list_topics() -> list[dict]:
 def create_topic(payload: TopicCreate) -> dict:
     try:
         return service.create_topic(payload.title, payload.kind, payload.course_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+class Rename(BaseModel):
+    title: str
+
+
+@router.patch("/topics/{topic_id}/title")
+def rename_topic(topic_id: int, payload: Rename) -> dict:
+    try:
+        return service.rename_topic(topic_id, payload.title)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 

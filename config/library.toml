@@ -1,0 +1,7 @@
+# Where Alverri keeps its own copy of the folders you add.
+
+# inside the data folder (next to the database), so it moves with your data
+files_folder = "files"
+
+# never copied or listed: system and tool clutter
+skip_names = [".git", "node_modules", "__pycache__", "$RECYCLE.BIN", "System Volume Information", "desktop.ini", "Thumbs.db", ".DS_Store"]

@@ -13,8 +13,12 @@ _LINE = re.compile(r"^[\s>*\-\d.)]*\**(SOURCE|FINDING)\**\s*:\**\s*(.+)$", re.IG
 _URL = re.compile(r"https?://[^\s|<>()\[\]\"']+")
 
 
+def settings() -> dict[str, Any]:
+    return tomllib.loads(_CONFIG.read_text(encoding="utf-8"))
+
+
 def helpers() -> dict[str, Any]:
-    cfg = tomllib.loads(_CONFIG.read_text(encoding="utf-8"))
+    cfg = settings()
     prompts = [{"label": p["label"], "text": p["text"] + (f"\n\n{cfg['reply_format']}" if p["reply"] else "")} for p in cfg["prompts"]]
     return {"prompts": prompts, "searches": cfg["searches"], "guides": cfg["guides"]}
 

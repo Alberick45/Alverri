@@ -12,3 +12,43 @@ upper_primary = 20
 junior_high = 30
 senior_high = 40
 university = 50
+
+# Starting values; the Timetable page can change the first four
+[timetable]
+subjects_per_day = 3
+research_per_day = 1
+topics_per_course = 3
+accept_by = "09:00"
+# a suggestion first shown after that time still waits this long before it is accepted for you
+grace_minutes = 30
+# a test this close lifts the limit on topics from its course
+test_window_days = 7
+# the most never-studied topics in a day, so there is not too much new at once (a test course is exempt)
+new_topics_per_day = 4
+# assignments and projects take at most this share of a day, unless one is due today or tomorrow
+task_share = 0.6
+
+[course_quiz]
+questions = 10
+# topics named in one prompt: those with the fewest questions come first
+topics_per_prompt = 20
+questions_per_topic = 3
+prompt = """I am studying the course "{course}". Write {each} exam-style questions for each topic below, from easy to hard, with short model answers, pitched at {level} level. Use only what such a course normally covers, and say "unsure" instead of guessing.
+
+Reply in exactly this format and nothing else:
+TOPIC: <topic name copied from the list>
+Q: <question>
+A: <answer>
+
+Topics:
+{topics}"""
+
+[course_guide]
+levels = ["Primary school", "Junior high", "Senior high", "University", "Learning on my own"]
+default_level = "University"
+topics_per_prompt = 60
+prompt = """I am studying "{course}" at {level} level. These are the topics I have for it:
+{topics}
+{weak}
+In plain words and under these headings, tell me: What this course is about. What I need to know first. The main ideas, in the order to learn them. How it is usually tested. Common mistakes. How best to study it. Projects or practice to try. Search words to look up.
+Do not invent what you cannot know about my school's own syllabus; say what I should check with my lecturer."""

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FolderTree } from "./FolderTree";
 
-type Folder = { id: number; path: string; added_at: string };
+type Folder = { id: number; path: string; source?: string | null; added_at: string };
 type Resource = { id: number; path_or_url: string; title: string; hash: string; status: string; indexed_at: string; folder_id: number; folder_path?: string; relative_path?: string; ext?: string };
 type Hit = { resource_id: number; chunk_id: number; title: string; path_or_url: string; page_or_section: string; snippet: string };
 type Topic = { id: number; title: string };
@@ -15,7 +15,18 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-const TYPE_OPTIONS = ["pdf", "docx", "md", "txt"] as const;
+const progressText = (st: any) => st.phase === "copying"
+  ? `Copying into Alverri... ${st.copied} of ${st.to_copy}: ${st.current_file}`
+  : st.phase === "reading" ? `Reading... ${st.scanned || 0} of ${st.total}: ${st.current_file}. You can switch tabs.`
+  : "Looking through the folder...";
+
+const names = (list: string[] = []) => list.slice(0, 5).join(", ") + (list.length > 5 ? ` and ${list.length - 5} more` : "");
+
+const doneText = (st: any) => [
+  `Done: ${st.scanned} files are in your library (${st.indexed} new or changed).`,
+  st.unread?.length ? `Listed but could not be read: ${names(st.unread)}.` : "",
+  st.failed?.length ? `Could not be copied: ${names(st.failed)}.` : "",
+].filter(Boolean).join(" ");
 
 export function LibraryPanel() {
   const [folders, setFolders] = useState<Folder[]>([]);
@@ -54,14 +65,14 @@ export function LibraryPanel() {
   }
 
   async function pollIndex(folderId: number) {
-    for (let i = 0; i < 600; i++) {
+    for (let i = 0; i < 2400; i++) {
       await new Promise((r) => setTimeout(r, 1500));
       const st = await api<any>(`/api/library/folders/${folderId}/index/status`);
       if (st.status === "running") {
-        const current = st.current_file ? ` Current: ${st.current_file}` : "";
-        setMsg(`Indexing in background... scanned ${st.scanned || 0}, indexed ${st.indexed || 0}, skipped ${st.skipped || 0}.${current}`);
+        setMsg(progressText(st));
+        if (i % 4 === 3) await refresh();
       } else if (st.status === "done") {
-        setMsg(`Index complete: scanned ${st.scanned}, indexed ${st.indexed}, skipped ${st.skipped}, removed ${st.removed}.`);
+        setMsg(doneText(st));
         await refresh();
         await api("/api/tree/organise/known", { method: "POST" }).catch(() => {}); // new files of courses you have
         return;
@@ -81,7 +92,7 @@ export function LibraryPanel() {
         for (const folder of f) {
           const st = await api<any>(`/api/library/folders/${folder.id}/index/status`).catch(() => null);
           if (st && st.status === "running") {
-            setMsg(`Indexing in background... scanned ${st.scanned || 0}, indexed ${st.indexed || 0}. You can switch tabs.`);
+            setMsg(progressText(st));
             pollIndex(folder.id).catch((e: any) => setErr(e.message));
             break;
           }
@@ -114,7 +125,7 @@ export function LibraryPanel() {
       const r = await api<{ path: string | null; cancelled: boolean }>("/api/library/folders/pick", { method: "POST" });
       if (!r.cancelled && r.path) {
         setPath(r.path);
-        setMsg("Folder selected. Click Add & index folder to index it (read-only).");
+        setMsg("Folder selected. Click Add & index folder to copy it in.");
       }
     } catch {
       setErr("Could not open folder picker. You can still paste the path manually.");
@@ -141,7 +152,7 @@ export function LibraryPanel() {
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
   }
   async function removeFolder(id: number, folderPath: string) {
-    const ok = window.confirm(`Remove this folder from Alverri?\n\n${folderPath}\n\nThis removes only Alverri's folder record. Your files on disk are NOT deleted.`);
+    const ok = window.confirm(`Remove this folder from Alverri?\n\n${folderPath}\n\nIt leaves your library. Neither your originals nor the copy in Alverri's files folder is deleted.`);
     if (!ok) return;
     setErr(null); setMsg(null);
     try { await api(`/api/library/folders/${id}`, { method: "DELETE" }); setMsg("Folder removed from Alverri (disk files unchanged)."); await refresh(); }
@@ -214,6 +225,9 @@ export function LibraryPanel() {
     return items;
   }, [resources, pickerFolder, pickerTypes, pickerQuery, pickerSort]);
 
+  const types = useMemo(() => [...new Set(resources.map((r) => r.ext || "").filter(Boolean))].sort(), [resources]);
+  const openFiles = () => api("/api/library/files/open", { method: "POST" }).catch((e: any) => setErr(e.message));
+
   function toggleType(t: string) { setPickerTypes((prev) => prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]); }
   function toggleSelected(id: number) { setSelectedIds((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]); }
 
@@ -222,9 +236,9 @@ export function LibraryPanel() {
       <div className="panel-header">
         <div>
           <h3 className="panel-title">Notes library</h3>
-          <p className="panel-sub">Point Alverri at your local notes folders (read-only). Index PDF, DOCX, MD, TXT, then search and link files to topics.</p>
+          <p className="panel-sub">Add a folder and Alverri copies all of it into its own files folder. It reads PDF, Word, PowerPoint, text and web pages, and lists everything else.</p>
         </div>
-        <span className="tag learn">Read-only</span>
+        <span className="tag learn">Originals untouched</span>
       </div>
 
       {(err || msg) && <div className={`banner ${err ? "banner-error" : "banner-ok"}`} role="status">{err || msg}</div>}
@@ -249,7 +263,8 @@ export function LibraryPanel() {
                 <option value="all">Include archived/done</option>
               </select>
             </div>
-            <p className="empty-note">Alverri only reads files in folders you add. It never modifies your notes.</p>
+            <p className="empty-note">Your own folders are only read. Press Reindex to bring in files you add to them later.</p>
+            <button className="btn-ghost" type="button" onClick={openFiles}>Open my files folder</button>
           </form>
 
           <FolderTree version={resources} busy={busy} onReindex={reindex} onRemove={removeFolder} onChange={refresh}
@@ -323,7 +338,7 @@ export function LibraryPanel() {
             </div>
 
             <div className="type-chips" aria-label="File type filters">
-              {TYPE_OPTIONS.map((t) => (
+              {types.map((t) => (
                 <button key={t} type="button" className={`type-chip ${pickerTypes.includes(t) ? "active" : ""}`} onClick={() => toggleType(t)} aria-pressed={pickerTypes.includes(t)}>
                   {t.toUpperCase()}
                 </button>
@@ -338,7 +353,7 @@ export function LibraryPanel() {
                 </button>
                 {folders.map((f) => (
                   <button key={f.id} type="button" className={`picker-folder ${pickerFolder === f.path ? "active" : ""}`} onClick={() => setPickerFolder(f.path)}>
-                    <span style={{ wordBreak: "break-all", textAlign: "left" }}>{f.path}</span>
+                    <span style={{ wordBreak: "break-all", textAlign: "left" }}>{f.source || f.path}</span>
                     <span className="picker-count">{countByFolder.get(f.id) || 0}</span>
                   </button>
                 ))}

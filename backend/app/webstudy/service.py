@@ -3,8 +3,10 @@ from __future__ import annotations
 from contextlib import closing
 from datetime import date, timedelta
 from typing import Any
+from urllib.parse import unquote
 
 from ..db import connect
+from ..textmatch import where
 from ..planner import service as planner
 from ..tree import service as tree
 from . import sources
@@ -70,12 +72,47 @@ def _save(topic_id: int, found: list[dict[str, str]], finished: bool) -> int:
     added = 0
     with closing(connect()) as conn, conn:
         for f in found:
-            added += conn.execute(
-                "INSERT OR IGNORE INTO web_lesson (topic_id, kind, title, url, site, licence, question, body) VALUES (?,?,?,?,?,?,?,?)",
-                (topic_id, f["kind"], f["title"], f["url"], f["site"], f["licence"], f["question"], f["body"])).rowcount
+            new = conn.execute(
+                "INSERT OR IGNORE INTO web_lesson (topic_id, kind, title, url, site, licence, question, body, converter) VALUES (?,?,?,?,?,?,?,?,?)",
+                (topic_id, f["kind"], f["title"], f["url"], f["site"], f["licence"], f["question"], f["body"], sources.CONVERTER)).rowcount
+            added += new
+            if not new:  # already kept: take the better reading of it
+                conn.execute("UPDATE web_lesson SET question = ?, body = ?, converter = ? WHERE topic_id = ? AND url = ? AND converter < ?",
+                             (f["question"], f["body"], sources.CONVERTER, topic_id, f["url"], sources.CONVERTER))
         if finished:
             mark(conn, topic_id)
     return added
+
+
+def repair(topic_id: int | None = None) -> int:
+    """Read one outdated wiki page again, for one topic or any. Returns how many lessons changed; -1 if none is outdated."""
+    cfg = load()
+    wikis = cfg["wikis"]
+    marks = ",".join("?" * len(wikis))
+    where = f"hidden = 0 AND converter < ? AND site IN ({marks})" + ("" if topic_id is None else " AND topic_id = ?")
+    values = [sources.CONVERTER, *wikis] + ([] if topic_id is None else [topic_id])
+    with closing(connect()) as conn:
+        row = conn.execute(f"SELECT url, site FROM web_lesson WHERE {where} ORDER BY id LIMIT 1", values).fetchone()
+    if not row:
+        return -1
+    base = row["url"].split("#")[0]
+    records = sources.wiki_page(row["site"], unquote(base.split("/wiki/", 1)[1]).replace("_", " "), cfg)
+    changed = 0
+    with closing(connect()) as conn, conn:
+        for f in records:
+            changed += conn.execute("UPDATE web_lesson SET question = ?, body = ?, converter = ? WHERE url = ?",
+                                    (f["question"], f["body"], sources.CONVERTER, f["url"])).rowcount
+        # a section or page that has gone keeps its old text and is not asked for again
+        conn.execute("UPDATE web_lesson SET converter = ? WHERE url = ? OR substr(url, 1, ?) = ?",
+                     (sources.CONVERTER, base, len(base) + 1, base + "#"))
+    return changed
+
+
+def repair_topic(topic_id: int) -> int:
+    total = 0
+    while (changed := repair(topic_id)) >= 0:
+        total += changed
+    return total
 
 
 def mark(conn, topic_id: int) -> None:
@@ -97,9 +134,10 @@ def study_topic(topic_id: int) -> int:
 
 
 def lessons(topic_id: int) -> list[dict[str, Any]]:
+    wikis = load()["wikis"]
     with closing(connect()) as conn:
         rows = conn.execute("SELECT * FROM web_lesson WHERE topic_id = ? AND hidden = 0 ORDER BY kind, id", (topic_id,)).fetchall()
-    return [dict(r) for r in rows]
+    return [{**dict(r), "outdated": r["site"] in wikis and r["converter"] < sources.CONVERTER} for r in rows]
 
 
 def hide(lesson_id: int) -> None:
@@ -113,4 +151,13 @@ def overview() -> dict[str, Any]:
         count = conn.execute("SELECT count(*) FROM web_lesson WHERE hidden = 0").fetchone()[0]
     queue = waiting()
     return {"enabled": enabled(), "lessons": count, "waiting": len(queue), "next": [t["title"] for t in queue[:5]],
-            "sites": cfg["wikis"] + [f"Stack Exchange: {s}" for s in cfg["stack_sites"]]}
+            "sites": cfg["wikis"] + [f"Stack Exchange: {s}" for s in dict.fromkeys(cfg["stack_sites"] + [s for g in cfg.get("stack_by_course", {}).values() for s in g])]
+            + (["YouTube"] if sources.video_key() else [])}
+
+
+def search(words: list[str], every: bool, limit: int) -> list[dict[str, Any]]:
+    test, params = where("title || ' ' || question || ' ' || body", words, every)
+    with closing(connect()) as conn:
+        rows = conn.execute(f"SELECT topic_id, title, question || ' ' || body AS text FROM web_lesson WHERE hidden = 0 AND {test} ORDER BY (lower(title) LIKE ?) DESC, id LIMIT ?",
+                            (*params, f"%{words[0]}%", limit)).fetchall()
+    return [dict(r) for r in rows]

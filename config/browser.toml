@@ -1,0 +1,32 @@
+# Sorting browser history, bookmarks and YouTube history into topics. All of it stays on this computer.
+days = 90
+# per profile; a safety limit, far above what a browser normally holds
+max_history = 100000
+# a one-word match is only offered as possible when it is at least this share of the topic's name
+min_cover = 0.5
+# "Read pages": how many are visited at once
+read_workers = 8
+# "Suggest new topics": the fewest links that make a group, and the most groups offered
+min_group = 5
+max_groups = 30
+# site and filler words that do not make a subject (used only for suggestions)
+group_ignore = "you your just official short tiktok youtube google facebook instagram reddit wikipedia download sign redirect dashboard console live service get got here his her our their them they she who why when where which new top best free video watch full online page home welcome com www app apps web site find make made like now day year today world one two three first how what does did will can may not all any out off more most some other over than then there these those this that was were has have had with from for are and the"
+
+# User Data folders that are looked for (Windows)
+[browsers]
+Chrome = "%LOCALAPPDATA%/Google/Chrome/User Data"
+Edge = "%LOCALAPPDATA%/Microsoft/Edge/User Data"
+Brave = "%LOCALAPPDATA%/BraveSoftware/Brave-Browser/User Data"
+
+[skip]
+# never shown or saved. A name also covers its subdomains. Add your own.
+hosts = ["accounts.google.com", "mail.google.com", "outlook.com", "outlook.live.com", "mail.yahoo.com", "proton.me", "nutaku.net", "web.whatsapp.com", "wa.me", "t.me", "web.telegram.org", "messenger.com", "meet.google.com", "zoom.us", "teams.microsoft.com", "login.microsoftonline.com", "paypal.com", "paystack.com", "flutterwave.com", "momo.mtn.com", "photos.google.com", "calendar.google.com", "localhost"]
+# left out of history only: a bookmark on these was saved on purpose
+history_only_hosts = ["facebook.com", "instagram.com", "x.com", "twitter.com", "snapchat.com", "discord.com", "drive.google.com", "docs.google.com", "claude.ai", "chatgpt.com", "gemini.google.com"]
+# any address containing one of these is left out
+words = ["login", "signin", "sign-in", "signup", "logout", "password", "checkout", "/auth", "oauth", "verify", "account", "bank", "token=", "session=", "sessionid", "apikey", "api_key", "secret", "/search?", "results?search_query", "porn", "xvideos", "xnxx"]
+# words that say nothing about a topic
+ignore = "introduction intro basics lecture part chapter unit topic course study notes research project projects guide tutorial video youtube watch full english free online the and for with from how what your test tests objective objectives exercise question questions answer answers exam quiz assignment practice example page new com www org net html htm php aspx asp jsp pdf http https are was were has have will can all any not but its into about more most detail details user users index special information kind pages site home best list view show read learn item file one two"
+# too general to file a link on their own: it is only offered as a possible match
+weak = "computer people history media personal career nice interactive method manager ideal nature language power data science web game job software system technology design management"
+

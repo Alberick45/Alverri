@@ -42,7 +42,7 @@ def _finish(node: dict[str, Any]) -> dict[str, Any]:
 def folder_tree() -> dict[str, Any]:
     """An added folder that sits inside another is shown inside it. Hidden folders are listed apart."""
     with connect() as conn:
-        added = [(Path(r["path"]), r["id"]) for r in conn.execute("SELECT id, path FROM library_folder")]
+        added = [(Path(r["path"]), r["id"], r["source"]) for r in conn.execute("SELECT id, path, source FROM library_folder")]
         files = conn.execute(
             """SELECT r.id, r.title, r.path_or_url FROM resource r JOIN resource_index ri ON ri.resource_id=r.id
                WHERE COALESCE(r.status,'active') NOT IN ('archived','removed')""").fetchall()
@@ -59,10 +59,10 @@ def folder_tree() -> dict[str, Any]:
             node = node["children"].setdefault(part.lower(), _node(current, part))
         return node
 
-    for path, folder_id in sorted(added, key=lambda a: len(a[0].parts)):
+    for path, folder_id, source in sorted(added, key=lambda a: len(a[0].parts)):
         node = find(path)
         if node is None:
-            node = roots[path] = _node(path, str(path))
+            node = roots[path] = _node(path, source or str(path))  # named after your folder, not the copy
         node["folder_id"] = folder_id
     for row in files:
         node = find(Path(row["path_or_url"]).parent)

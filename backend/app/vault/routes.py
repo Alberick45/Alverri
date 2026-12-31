@@ -26,7 +26,7 @@ def _checked(work):
 
 @router.post("/pick")
 def pick() -> dict:
-    return {"path": pick_file()}
+    return {"path": pick_file("Research Vault (*.json;*.zip)|*.json;*.zip")}
 
 
 @router.post("/preview")

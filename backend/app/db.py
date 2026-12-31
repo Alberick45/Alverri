@@ -34,6 +34,17 @@ def connect() -> sqlite3.Connection:
     return conn
 
 
+def repoint(conn: sqlite3.Connection, table: str, old: int, new: int, skip: tuple[str, ...] = ()) -> None:
+    """Move every row that refers to one record of `table` over to another. A row the other already has stays put."""
+    for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall():
+        name = row["name"]
+        if name in skip:
+            continue
+        for key in conn.execute(f'PRAGMA foreign_key_list("{name}")').fetchall():
+            if key["table"] == table:
+                conn.execute(f'UPDATE OR IGNORE "{name}" SET "{key["from"]}"=? WHERE "{key["from"]}"=?', (new, old))
+
+
 def _migrations_dir() -> Path:
     return Path(__file__).resolve().parent / "migrations"
 

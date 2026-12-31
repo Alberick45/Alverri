@@ -41,6 +41,14 @@ def fetch(topic_id: int) -> dict:
         raise HTTPException(status_code=404, detail=str(e))
 
 
+@router.post("/lessons/{topic_id}/repair")
+def repair(topic_id: int) -> dict:
+    try:
+        return {"changed": service.repair_topic(topic_id)}
+    except (OSError, ValueError):  # no internet, or a site asking us to wait
+        raise HTTPException(status_code=503, detail="The site could not be reached just now. Try again later.")
+
+
 @router.delete("/lessons/item/{lesson_id}", status_code=204)
 def remove(lesson_id: int) -> None:
     service.hide(lesson_id)

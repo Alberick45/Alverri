@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from . import folders, service
+from . import copies, folders, service
 from .picker import pick_folder
 
 router = APIRouter(prefix="/api/library", tags=["library"])
@@ -50,6 +50,14 @@ def set_hidden(payload: HiddenRequest) -> dict:
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     return {"status": "ok"}
+
+
+@router.post("/files/open")
+def open_files() -> dict:
+    try:
+        return {"path": copies.open_files_folder()}
+    except (AttributeError, OSError):
+        raise HTTPException(status_code=400, detail=f"Open this folder yourself: {copies.files_root()}")
 
 
 @router.post("/folders/pick")

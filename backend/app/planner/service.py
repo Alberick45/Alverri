@@ -6,6 +6,7 @@ from typing import Any
 
 from ..db import connect
 from ..quiz import service as quiz_service
+from . import tasks, timetable
 from .config import load_learner_config
 
 
@@ -128,15 +129,48 @@ def _save_plan(today: date, plan: list[dict[str, Any]]) -> list[dict[str, Any]]:
     with connect() as conn:
         for p in plan:
             cur = conn.execute(
-                "INSERT INTO activity (type, topic_id, minutes, reason, status, date) VALUES (?, ?, ?, ?, 'planned', ?)",
-                (p["type"], p["topic_id"], p["minutes"], p["reason"], today.isoformat()),
+                "INSERT INTO activity (type, topic_id, task_id, minutes, reason, status, date) VALUES (?, ?, ?, ?, ?, 'planned', ?)",
+                (p["type"], p["topic_id"], p.get("task_id"), p["minutes"], p["reason"], today.isoformat()),
             )
             saved.append({**p, "id": int(cur.lastrowid)})
         conn.commit()
     return saved
 
 
+def _timetable_plan(today: date, skip: set[int] = frozenset(), avoid: set[int] = frozenset(), spent: int = 0, available: int | None = None) -> list[dict[str, Any]]:
+    cfg = load_learner_config()
+    topics, attempts, credits_by_course = _fetch_inputs()
+    minutes = available if available is not None else sum(s["minutes"] for s in timetable.today_slots(today)) - spent
+    # deadlines first; study gets what is left
+    plan = []
+    for t in tasks.share(today, minutes, cfg.block_minutes, skip={a["task_id"] for a in list_activities(today.isoformat()) if a["task_id"]}):
+        plan.append({"type": "do", "topic_id": t["topic_id"], "task_id": t["task_id"], "topic_title": t["title"], "minutes": t["minutes"],
+                     "reason": t["reason"], "status": "planned", "date": today.isoformat()})
+        minutes -= t["minutes"]
+        skip = skip | {t["topic_id"]}
+    if minutes < cfg.block_minutes and plan:
+        return plan
+    states = compute_states([t for t in topics if t["id"] not in skip], attempts, credits_by_course, cfg, today, _next_reviews())
+    for state, length, why in timetable.choose(states, today, minutes, cfg.block_minutes, cfg.max_block_minutes, avoid):
+        kind, reason = _activity_for(state, today)
+        if state.course_id is None:
+            kind = "research"
+        plan.append({"type": kind, "topic_id": state.id, "topic_title": state.title, "minutes": length,
+                     "reason": f"{why} {reason}".strip(), "status": "planned", "date": today.isoformat()})
+    return plan
+
+
 def get_or_create_today_plan(today: date, minutes_available: int) -> list[dict[str, Any]]:
+    if timetable.active():
+        if not timetable.offered(today):
+            with connect() as conn:  # suggestions made before the timetable existed are replaced
+                conn.execute("DELETE FROM activity WHERE date=? AND status='planned' AND picked=0", (today.isoformat(),))
+                conn.commit()
+            done = [a for a in list_activities(today.isoformat())]
+            _save_plan(today, _timetable_plan(today, skip={a["topic_id"] for a in done}, spent=sum(a["minutes"] for a in done)))
+            timetable.offer(today)
+        timetable.status(today)
+        return list_activities(today.isoformat())
     with connect() as conn:
         planned_before = conn.execute("SELECT 1 FROM activity WHERE date = ?", (today.isoformat(),)).fetchone()
     if planned_before:
@@ -151,12 +185,25 @@ def preview_today_plan(today: date) -> list[dict[str, Any]]:
     saved = list_activities(today.isoformat())
     if saved:
         return saved
+    if timetable.active():
+        return _timetable_plan(today)
     minutes = load_learner_config().session_minutes.get("senior_high", 40)
     topics, attempts, credits_by_course = _fetch_inputs()
     return build_plan(topics, attempts, credits_by_course, int(minutes), today, next_reviews=_next_reviews())
 
 
 def reshuffle_today_plan(today: date, minutes_available: int) -> list[dict[str, Any]]:
+    if timetable.active():
+        if timetable.status(today)["accepted"]:
+            raise ValueError("This day's plan is accepted. You can still add topics of your own.")
+        with connect() as conn:
+            before = {r["topic_id"] for r in conn.execute("SELECT topic_id FROM activity WHERE date=? AND status='planned' AND picked=0", (today.isoformat(),))}
+            conn.execute("DELETE FROM activity WHERE date=? AND status='planned' AND picked=0", (today.isoformat(),))
+            conn.commit()
+        kept = list_activities(today.isoformat())
+        _save_plan(today, _timetable_plan(today, skip={a["topic_id"] for a in kept}, avoid=before, spent=sum(a["minutes"] for a in kept)))
+        timetable.offer(today)
+        return list_activities(today.isoformat())
     with connect() as conn:
         conn.execute("DELETE FROM activity WHERE date = ? AND status = 'planned' AND picked = 0", (today.isoformat(),))
         conn.commit()
@@ -170,12 +217,30 @@ def reshuffle_today_plan(today: date, minutes_available: int) -> list[dict[str, 
     return list_activities(today.isoformat())
 
 
+def replan(today: date, minutes_left: int) -> list[dict[str, Any]]:
+    """Your day changed: plan again for the time you really have, even after accepting."""
+    if not timetable.active():
+        raise ValueError("Set your timetable first")
+    with connect() as conn:
+        conn.execute("DELETE FROM activity WHERE date=? AND status='planned' AND picked=0", (today.isoformat(),))
+        conn.commit()
+    kept = list_activities(today.isoformat())
+    minutes = minutes_left - sum(a["minutes"] for a in kept if a["status"] != "done")
+    _save_plan(today, _timetable_plan(today, skip={a["topic_id"] for a in kept}, available=minutes))
+    timetable.offer(today)
+    return list_activities(today.isoformat())
+
+
 def mark_done(activity_id: int) -> dict[str, Any] | None:
+    with connect() as conn:
+        first = conn.execute("SELECT status FROM activity WHERE id=?", (activity_id,)).fetchone()
+    if first and first["status"] != "done":
+        tasks.record(activity_id)
     with connect() as conn:
         conn.execute("UPDATE activity SET status='done' WHERE id=?", (activity_id,))
         conn.commit()
         row = conn.execute(
-            """SELECT a.id, a.type, a.topic_id, a.minutes, a.reason, a.status, a.date, a.picked, t.title AS topic_title
+            """SELECT a.id, a.type, a.topic_id, a.minutes, a.reason, a.status, a.date, a.picked, a.task_id, COALESCE((SELECT title FROM study_task WHERE id=a.task_id), t.title) AS topic_title
                FROM activity a LEFT JOIN topic t ON t.id=a.topic_id WHERE a.id=?""",
             (activity_id,),
         ).fetchone()
@@ -191,6 +256,8 @@ def add_custom_activity(date_str: str, minutes: int, reason: str, activity_type:
     allowed = {"learn", "recall", "research", "practice", "do"}
     if activity_type not in allowed:
         activity_type = "do"
+    if topic_id is not None:
+        timetable.check_pick(date_str, topic_id)
     with connect() as conn:
         if topic_id is not None:
             t = conn.execute("SELECT id FROM topic WHERE id=?", (topic_id,)).fetchone()
@@ -202,7 +269,7 @@ def add_custom_activity(date_str: str, minutes: int, reason: str, activity_type:
         )
         conn.commit()
         row = conn.execute(
-            """SELECT a.id, a.type, a.topic_id, a.minutes, a.reason, a.status, a.date, a.picked, t.title AS topic_title
+            """SELECT a.id, a.type, a.topic_id, a.minutes, a.reason, a.status, a.date, a.picked, a.task_id, COALESCE((SELECT title FROM study_task WHERE id=a.task_id), t.title) AS topic_title
                FROM activity a LEFT JOIN topic t ON t.id=a.topic_id WHERE a.id=?""",
             (cur.lastrowid,),
         ).fetchone()
@@ -210,15 +277,30 @@ def add_custom_activity(date_str: str, minutes: int, reason: str, activity_type:
 
 
 def remove_picked(activity_id: int) -> None:
-    """Only what you added yourself can be taken off; the planner's own items are reshuffled instead."""
+    """What you added can always be taken off; a suggestion only until its day is accepted."""
     with connect() as conn:
-        conn.execute("DELETE FROM activity WHERE id=? AND picked=1", (activity_id,))
+        row = conn.execute("SELECT date, picked FROM activity WHERE id=?", (activity_id,)).fetchone()
+    if not row or (not row["picked"] and (not timetable.active() or timetable.status(date.fromisoformat(row["date"]))["accepted"])):
+        return
+    with connect() as conn:
+        conn.execute("DELETE FROM activity WHERE id=? AND status='planned'", (activity_id,))
+
+
+def done_history(since: date) -> list[dict[str, Any]]:
+    """Finished activities per day, for the study calendar on Today."""
+    with connect() as conn:
+        rows = conn.execute(
+            """SELECT date, COUNT(*) AS done, SUM(minutes) AS minutes FROM activity
+               WHERE status='done' AND date >= ? GROUP BY date ORDER BY date""",
+            (since.isoformat(),),
+        ).fetchall()
+        return [dict(r) for r in rows]
 
 
 def list_activities(date_str: str) -> list[dict[str, Any]]:
     with connect() as conn:
         rows = conn.execute(
-            """SELECT a.id, a.type, a.topic_id, a.minutes, a.reason, a.status, a.date, a.picked, t.title AS topic_title
+            """SELECT a.id, a.type, a.topic_id, a.minutes, a.reason, a.status, a.date, a.picked, a.task_id, COALESCE((SELECT title FROM study_task WHERE id=a.task_id), t.title) AS topic_title
                FROM activity a LEFT JOIN topic t ON t.id=a.topic_id
                WHERE a.date=? AND (a.status='done' OR COALESCE(t.status,'active') NOT IN ('archived','deleted'))
                ORDER BY a.id""",

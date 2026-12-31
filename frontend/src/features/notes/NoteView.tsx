@@ -4,14 +4,18 @@ import rehypeKatex from "rehype-katex";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
+import rehypeHighlight from "rehype-highlight";
 import "katex/dist/katex.min.css";
+
+// "align" only works as a block of its own; "aligned" looks the same and works anywhere
+const aligned = (text: string) => text.replace(/\\(begin|end)\{align\*?\}/g, "\\$1{aligned}").replace(/\\tag\*?\{[^}]*\}/g, "");
 
 export function Markdown({ text }: { text: string }) {
   return (
     <div className="md">
-      <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath, remarkBreaks]} rehypePlugins={[rehypeKatex]}
+      <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath, remarkBreaks]} rehypePlugins={[rehypeKatex, rehypeHighlight]}
         components={{ a: ({ node: _, ...props }) => <a {...props} target="_blank" rel="noreferrer" /> }}>
-        {text}
+        {/```/.test(text) ? text : aligned(text)}
       </ReactMarkdown>
     </div>
   );

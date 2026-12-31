@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS course_summary (
+  course_id INTEGER PRIMARY KEY REFERENCES course(id) ON DELETE CASCADE,
+  text TEXT NOT NULL,
+  saved_on TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS learner_profile (key TEXT PRIMARY KEY, value TEXT NOT NULL);

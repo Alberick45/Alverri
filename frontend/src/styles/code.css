@@ -1,0 +1,11 @@
+/* Code and equations, readable in both themes. */
+.md pre { background: #14141f; color: #e6e6f0; padding: 14px 16px; border-radius: 12px; overflow-x: auto; font-size: 13px; line-height: 1.6; }
+.md code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+.md :not(pre) > code { background: rgba(124, 108, 240, 0.14); padding: 1px 6px; border-radius: 6px; font-size: 0.9em; }
+.md .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-built_in { color: #c4a7ff; }
+.hljs-string, .hljs-attr, .hljs-symbol, .hljs-addition { color: #86efac; }
+.hljs-number, .hljs-type, .hljs-class { color: #fbbf77; }
+.hljs-title, .hljs-section, .hljs-function { color: #7dd3fc; }
+.hljs-comment, .hljs-quote { color: #8b8aa8; font-style: italic; }
+.hljs-variable, .hljs-template-variable, .hljs-deletion, .hljs-meta { color: #f9a8d4; }
