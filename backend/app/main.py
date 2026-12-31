@@ -16,6 +16,7 @@ from .library import copies as library_copies
 from .library.routes import router as library_router
 from .models.routes import router as models_router
 from .notes.routes import router as notes_router
+from .planner.extra_routes import router as life_router
 from .planner.routes import router as planner_router
 from .planner.task_routes import router as planner_task_router
 from .quiz.course_routes import router as course_quiz_router
@@ -61,6 +62,7 @@ app.include_router(find_router)
 app.include_router(models_router)
 app.include_router(library_router)
 app.include_router(planner_router)
+app.include_router(life_router)
 app.include_router(planner_task_router)
 app.include_router(quiz_router)
 app.include_router(course_quiz_router)

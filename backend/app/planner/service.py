@@ -231,10 +231,14 @@ def replan(today: date, minutes_left: int) -> list[dict[str, Any]]:
     return list_activities(today.isoformat())
 
 
-def mark_done(activity_id: int) -> dict[str, Any] | None:
+def mark_done(activity_id: int, minutes: int | None = None) -> dict[str, Any] | None:
     with connect() as conn:
         first = conn.execute("SELECT status FROM activity WHERE id=?", (activity_id,)).fetchone()
     if first and first["status"] != "done":
+        if minutes:
+            with connect() as conn:
+                conn.execute("UPDATE activity SET minutes=? WHERE id=?", (minutes, activity_id))
+                conn.commit()
         tasks.record(activity_id)
     with connect() as conn:
         conn.execute("UPDATE activity SET status='done' WHERE id=?", (activity_id,))

@@ -1,17 +1,12 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from ..imports import content
 from . import practice, service
 
 router = APIRouter(prefix="/api/study", tags=["study"])
-
-
-class LessonRequest(BaseModel):
-    topic_id: int
-    level: str = "beginner"
 
 
 class AttemptRequest(BaseModel):

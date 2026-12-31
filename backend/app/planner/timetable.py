@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from ..db import connect
+from . import school
 
 _CONFIG = Path(__file__).resolve().parents[3] / "config" / "learner.toml"
 _LIMITS = {"subjects_per_day": (1, 8), "research_per_day": (0, 8), "topics_per_course": (1, 12)}
@@ -39,8 +40,13 @@ def save(new_slots: list[dict[str, Any]], new_settings: dict[str, Any]) -> None:
     for key, (low, high) in _LIMITS.items():
         if not low <= int(new_settings[key]) <= high:
             raise ValueError(f"{key.replace('_', ' ')} must be between {low} and {high}")
-    for s in new_slots:
+    ends: dict[int, int] = {}
+    for s in sorted(new_slots, key=lambda x: (x["weekday"], x["start"])):
         datetime.strptime(s["start"], "%H:%M")
+        start = school.minutes_of(s["start"])
+        if start < ends.get(s["weekday"], 0):
+            raise ValueError("Two free times on the same day overlap. Join them or move one.")
+        ends[s["weekday"]] = start + s["minutes"]
     with connect() as conn:
         conn.execute("DELETE FROM timetable_slot")
         conn.executemany("INSERT INTO timetable_slot (weekday, start, minutes, course_id, topic_id) VALUES (?,?,?,?,?)",
@@ -69,7 +75,14 @@ def active() -> bool:
 
 
 def today_slots(day: date) -> list[dict[str, Any]]:
-    return [s for s in slots() if s["weekday"] == day.weekday()]
+    """The day's free times, less any class that falls inside them."""
+    out = []
+    for s in slots():
+        if s["weekday"] == day.weekday():
+            left = sum(e - a for a, e in school.free_parts(s, day))
+            if left >= 10:
+                out.append({**s, "minutes": left})
+    return out
 
 
 def tests_soon(day: date) -> dict[int, int]:
@@ -132,7 +145,7 @@ def choose(states: list[Any], day: date, minutes: int, block: int, longest: int,
     used = {c: 1 for c in chosen}
     spare = blocks - len(picks)
     for cid in [c for c in chosen if c in soon]:
-        while spare > 0 and used[cid] < len(courses[cid]):
+        while spare > 0 and used[cid] < min(len(courses[cid]), cfg["test_topics_per_day"]):
             picks.append(courses[cid][used[cid]])
             used[cid] += 1
             spare -= 1

@@ -8,6 +8,7 @@ from typing import Any
 
 from ..db import connect
 from ..planner import service as planner_service
+from ..planner import tasks as planner_tasks
 from . import windows
 from .config import load
 
@@ -90,7 +91,7 @@ def message(now: datetime) -> tuple[str, str]:
         body = "Today's plan is finished. A short review keeps it fresh."
     else:
         body = "Open Alverri and pick something to learn."
-    return cfg["titles"][part], body
+    return cfg["titles"][part], body + planner_tasks.reminder_line(now.date())
 
 
 def notify(reminder_id: int | None = None) -> bool:

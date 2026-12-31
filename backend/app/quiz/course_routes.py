@@ -66,8 +66,8 @@ def save_guide(course_id: int, payload: Summary) -> dict:
 
 
 @router.get("/{course_id}")
-def quiz(course_id: int) -> list[dict]:
-    return course.quiz(course_id)
+def quiz(course_id: int, drill: bool = False) -> list[dict]:
+    return course.quiz(course_id, drill)
 
 
 @router.get("/{course_id}/prompt")

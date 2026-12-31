@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import math
+import statistics
+import tomllib
 from datetime import date, timedelta
 from typing import Any
 
@@ -14,11 +16,67 @@ def open_tasks() -> list[dict[str, Any]]:
         return [dict(r) for r in conn.execute("SELECT id, title, kind, due, minutes, spent, course_id, topic_id FROM study_task WHERE finished=0 ORDER BY due, id")]
 
 
-def add(title: str, kind: str, due: str, minutes: int, course_id: int | None, topic_id: int | None) -> None:
+def pace() -> float:
+    """How your real time compares with the guess, over work you finished. 1 until there is something to learn from."""
+    with connect() as conn:
+        ratios = [r["spent"] / r["minutes"] for r in conn.execute("SELECT spent, minutes FROM study_task WHERE finished=1 AND spent>0 ORDER BY id DESC LIMIT 10")]
+    return min(3.0, max(0.5, statistics.median(ratios))) if ratios else 1.0
+
+
+def estimate(size: str) -> int:
+    sizes = tomllib.loads(timetable._CONFIG.read_text(encoding="utf-8"))["task_sizes"]
+    return int(round(sizes[size] * pace() / 5) * 5)
+
+
+def _checked(title: str, kind: str, due: str, task_id: int = 0) -> str:
     title = title.strip()
     if not title:
         raise ValueError("Give it a name")
     date.fromisoformat(due)
+    if kind == "extra" and any(t["kind"] == "extra" and t["id"] != task_id for t in open_tasks()):
+        raise ValueError("One extra at a time. Finish or drop the current one first.")
+    return title
+
+
+def change(task_id: int, title: str, due: str, size: str | None) -> None:
+    """Goals move. Time already spent is kept."""
+    kind = next((t["kind"] for t in open_tasks() if t["id"] == task_id), None)
+    if not kind:
+        raise ValueError("That is already finished")
+    title = _checked(title, kind, due, task_id)
+    with connect() as conn:
+        conn.execute("UPDATE study_task SET title=?, due=? WHERE id=?", (title, due, task_id))
+        if size:
+            conn.execute("UPDATE study_task SET minutes=? WHERE id=?", (estimate(size), task_id))
+        conn.execute("DELETE FROM activity WHERE task_id=? AND status='planned' AND date=?", (task_id, date.today().isoformat()))
+        conn.commit()
+
+
+def goals(day: date) -> list[dict[str, Any]]:
+    """Your goals and this month's extra, with how long since you last worked on each."""
+    with connect() as conn:
+        last = {r["task_id"]: r["d"] for r in conn.execute("SELECT task_id, MAX(date) AS d FROM activity WHERE status='done' AND task_id IS NOT NULL GROUP BY task_id")}
+    nudge = timetable.settings()["nudge_days"]
+    out = []
+    for t in open_tasks():
+        if t["kind"] not in ("goal", "extra"):
+            continue
+        idle = (day - date.fromisoformat(last[t["id"]])).days if t["id"] in last else None
+        out.append({"id": t["id"], "title": t["title"], "kind": t["kind"], "days_left": (date.fromisoformat(t["due"]) - day).days,
+                    "percent": min(100, round(100 * t["spent"] / t["minutes"])), "idle": idle,
+                    "neglected": idle is None or idle >= nudge})
+    return out
+
+
+def reminder_line(day: date) -> str:
+    """One goal to name in a notification: the most neglected, then the nearest."""
+    mine = sorted(goals(day), key=lambda g: (not g["neglected"], g["days_left"]))
+    return f" Goal: {mine[0]['title']}." if mine else ""
+
+
+def add(title: str, kind: str, due: str, minutes: int | None, course_id: int | None, topic_id: int | None, size: str = "medium") -> None:
+    title = _checked(title, kind, due)
+    minutes = minutes or estimate(size)
     with connect() as conn:
         if topic_id is not None:
             row = conn.execute("SELECT course_id FROM topic WHERE id=?", (topic_id,)).fetchone()

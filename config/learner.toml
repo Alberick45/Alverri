@@ -23,16 +23,27 @@ accept_by = "09:00"
 grace_minutes = 30
 # a test this close lifts the limit on topics from its course
 test_window_days = 7
+# even before a test, one course gets no more than this in a day
+test_topics_per_day = 8
 # the most never-studied topics in a day, so there is not too much new at once (a test course is exempt)
 new_topics_per_day = 4
 # assignments and projects take at most this share of a day, unless one is due today or tomorrow
 task_share = 0.6
+# "What needs your time": how far back to look, and how long without work before you are nudged
+behind_days = 14
+nudge_days = 5
+# a test this close makes a course urgent
+urgent_days = 2
+extra_days = 30
 
 [course_quiz]
 questions = 10
 # topics named in one prompt: those with the fewest questions come first
 topics_per_prompt = 20
 questions_per_topic = 3
+# "test me until I am ready": how many questions, and the share right first time that counts as ready
+drill_questions = 20
+ready_percent = 80
 prompt = """I am studying the course "{course}". Write {each} exam-style questions for each topic below, from easy to hard, with short model answers, pitched at {level} level. Use only what such a course normally covers, and say "unsure" instead of guessing.
 
 Reply in exactly this format and nothing else:
@@ -52,3 +63,22 @@ prompt = """I am studying "{course}" at {level} level. These are the topics I ha
 {weak}
 In plain words and under these headings, tell me: What this course is about. What I need to know first. The main ideas, in the order to learn them. How it is usually tested. Common mistakes. How best to study it. Projects or practice to try. Search words to look up.
 Do not invent what you cannot know about my school's own syllabus; say what I should check with my lecturer."""
+
+# minutes assumed for a piece of work when you only say how big it feels
+[task_sizes]
+small = 120
+medium = 360
+large = 900
+
+[portfolio]
+prompt = """I have finished these projects: {done}. I am a {level} student in Ghana with little time. Suggest three small ways to earn from these skills, what to show a first client, a fair starting price in cedis (say if unsure), and the risks."""
+
+# term dates you can pick on the Timetable page; check them against your school
+[[term_presets]]
+name = "Ghana basic schools, term 2 (2026/27)"
+start = "2027-01-05"
+end = "2027-03-25"
+[[term_presets]]
+name = "Ghana basic schools, term 3 (2026/27)"
+start = "2027-04-20"
+end = "2027-07-22"

@@ -33,14 +33,14 @@ def overview() -> list[dict[str, Any]]:
             continue
         topics = _topics(course["id"])
         tested = [(t, progress[t["id"]]["mastery"]) for t in topics if t["id"] in progress and progress[t["id"]]["mastery"] is not None]
-        out.append({"id": course["id"], "title": course["title"], "topics": len(topics),
+        out.append({"id": course["id"], "title": course["title"], "topics": len(topics), "ready_percent": _config()["ready_percent"],
                     "questions": len(content.questions_for([t["id"] for t in topics])),
                     "mastery": round(sum(m for _, m in tested) / len(tested)) if tested else None,
                     "weak": [{"id": t["id"], "title": t["title"], "mastery": round(m)} for t, m in sorted(tested, key=lambda x: x[1]) if m < weak_below]})
     return out
 
 
-def quiz(course_id: int) -> list[dict[str, Any]]:
+def quiz(course_id: int, drill: bool = False) -> list[dict[str, Any]]:
     """Weak topics first, then never-tested ones, one question per topic before a second."""
     progress = service.progress_map()
     topics = {t["id"]: t for t in _topics(course_id)}
@@ -54,7 +54,7 @@ def quiz(course_id: int) -> list[dict[str, Any]]:
 
     for pool in pools.values():
         random.shuffle(pool)
-    order, picked, size = sorted(pools, key=need), [], _config()["questions"]
+    order, picked, size = sorted(pools, key=need), [], _config()["drill_questions" if drill else "questions"]
     while len(picked) < size and any(pools.values()):
         for topic_id in order:
             if pools[topic_id] and len(picked) < size:

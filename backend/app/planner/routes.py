@@ -153,8 +153,8 @@ def reshuffle(payload: PlanRequest) -> dict:
 
 
 @router.post("/activities/{activity_id}/done")
-def mark_done(activity_id: int) -> dict:
-    row = service.mark_done(activity_id)
+def mark_done(activity_id: int, minutes: int | None = Query(None, ge=1, le=600)) -> dict:
+    row = service.mark_done(activity_id, minutes)
     if not row:
         raise HTTPException(status_code=404, detail="Activity not found")
     return row

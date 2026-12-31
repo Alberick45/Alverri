@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api, post } from "../../components/api";
 import { CourseGuide } from "./CourseGuide";
 
-type Course = { id: number; title: string; topics: number; questions: number; mastery: number | null; weak: { id: number; title: string; mastery: number }[] };
+type Course = { id: number; title: string; topics: number; questions: number; ready_percent: number; mastery: number | null; weak: { id: number; title: string; mastery: number }[] };
 type Question = { id: number; topic_id: number; topic_title: string; question: string; answer: string; source_label: string };
 type Score = { id: number; title: string; right: number; asked: number };
 
 export function QuizPage() {
   const [courses, setCourses] = useState<Course[]>([]);
-  const [id, setId] = useState(0);
+  const [params] = useSearchParams();
+  const [id, setId] = useState(Number(params.get("course")) || 0);
+  const [drill, setDrill] = useState<{ again: number; verdict: string } | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [marks, setMarks] = useState<boolean[]>([]);
   const [shown, setShown] = useState(false);
@@ -24,14 +26,24 @@ export function QuizPage() {
   const course = courses.find((c) => c.id === id);
   const now = questions[marks.length];
 
-  function choose(next: number) { setId(next); setQuestions([]); setMarks([]); setScores(null); setPrompt(""); setPasted(""); setMsg(null); }
-  const start = () => api<Question[]>(`/api/course-quiz/${id}`).then((q) => { setQuestions(q); setMarks([]); setShown(false); setScores(null); setMsg(null); }).catch(fail);
+  function choose(next: number) { setDrill(null); setId(next); setQuestions([]); setMarks([]); setScores(null); setPrompt(""); setPasted(""); setMsg(null); }
+  const start = (thorough = false) => api<Question[]>(`/api/course-quiz/${id}?drill=${thorough}`).then((q) => { setQuestions(q); setMarks([]); setShown(false); setScores(null); setMsg(null); setDrill(thorough ? { again: q.length, verdict: "" } : null); }).catch(fail);
   async function mark(right: boolean) {
     const next = [...marks, right];
     setMarks(next); setShown(false);
-    if (next.length < questions.length) return;
+    // testing until ready: a missed question comes back until you get it
+    const queue = drill && !right ? [...questions, questions[marks.length]] : questions;
+    setQuestions(queue);
+    if (next.length < queue.length) return;
+    // only the first try at each question counts towards how ready you are
+    const first = drill ? drill.again : queue.length;
+    const answers = next.slice(0, first).map((r, i) => ({ topic_id: queue[i].topic_id, right: r }));
+    if (drill && course) {
+      const percent = Math.round((100 * answers.filter((a) => a.right).length) / first);
+      setDrill({ ...drill, verdict: percent >= course.ready_percent ? `Ready: ${percent}% right first time. Look once more the day before.` : `Not yet: ${percent}% right first time. Study the topics below, then test again tomorrow.` });
+    }
     try {
-      setScores(await post<Score[]>(`/api/course-quiz/${id}/finish`, { answers: next.map((r, i) => ({ topic_id: questions[i].topic_id, right: r })) }));
+      setScores(await post<Score[]>(`/api/course-quiz/${id}/finish`, { answers }));
       setQuestions([]); setMarks([]); load();
     } catch (e) { fail(e); }
   }
@@ -62,7 +74,8 @@ export function QuizPage() {
           </select>
           {course && !now && <>
             <div className="rate-row">
-              <button type="button" className="btn-primary" onClick={start} disabled={!course.questions}>Start quiz</button>
+              <button type="button" className="btn-primary" onClick={() => start()} disabled={!course.questions}>Start quiz</button>
+              <button type="button" className="btn-secondary" onClick={() => start(true)} disabled={!course.questions}>Test me until I am ready</button>
               <button type="button" className="btn-secondary" onClick={copyPrompt} disabled={!course.topics}>Get more questions</button>
               {!course.questions && <span className="panel-sub">No questions yet. Get some first.</span>}
             </div>
@@ -87,6 +100,7 @@ export function QuizPage() {
         {scores && (
           <section className="panel">
             <h3 className="panel-title">How it went</h3>
+            {drill?.verdict && <p><strong>{drill.verdict}</strong></p>}
             <ul className="note-list">{scores.map((s) => <li key={s.id}>{s.right} of {s.asked}: <Link to={`/study?topicId=${s.id}`}>{s.title}</Link></li>)}</ul>
           </section>
         )}

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, post } from "../../components/api";
+import { Classes } from "./Classes";
+import { Interests } from "./Interests";
 import { Tasks } from "./Tasks";
 
 type Slot = { weekday: number; start: string; minutes: number; course_id: number | null; topic_id: number | null };
@@ -16,6 +18,7 @@ export function TimetablePage() {
   const [test, setTest] = useState({ course_id: 0, date: "" });
   const [msg, setMsg] = useState<{ error?: boolean; text: string } | null>(null);
   const [changed, setChanged] = useState(false);
+  const [taskVersion, setTaskVersion] = useState(0);
 
   const fail = (e: unknown) => setMsg({ error: true, text: (e as Error).message });
   function show(d: Data) { setData(d); setSlots(d.slots); setSettings(d.settings); setChanged(false); }
@@ -93,7 +96,9 @@ export function TimetablePage() {
             <button type="button" className="btn-secondary" onClick={addTest} disabled={!test.course_id || !test.date}>Add test</button>
           </div>
         </section>
-        <Tasks courses={data.courses} />
+        <Tasks courses={data.courses} version={taskVersion} />
+        <Interests onChanged={() => setTaskVersion((v) => v + 1)} />
+        <Classes />
       </div>
     </div>
   );

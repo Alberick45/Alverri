@@ -64,7 +64,8 @@ export function FocusTimer() {
   async function done() {
     if (!focus) return;
     try {
-      await post(`/api/planner/activities/${focus.id}/done`);
+      const spent = Math.round((focus.total - left) / 60);
+      await post(`/api/planner/activities/${focus.id}/done${spent >= 1 ? `?minutes=${spent}` : ""}`);
       burst(window.innerWidth - 180, window.innerHeight - 160);
       window.dispatchEvent(new CustomEvent("alverri:plan-changed"));
       setFocus(null);

@@ -4,6 +4,8 @@ import { SceneBanner } from "../../components/SceneBanner";
 import { Ring } from "../../components/Ring";
 import { burst } from "../../components/confetti";
 import { api, post } from "../../components/api";
+import { Needs } from "./Needs";
+import { Alert } from "./Alert";
 import { PickTopic } from "./PickTopic";
 import { Replan } from "./Replan";
 import { PlanList, type Activity } from "./PlanList";
@@ -78,6 +80,7 @@ export function TodayPage() {
       />
 
       {err && <div className="banner banner-error" role="status">{err}</div>}
+      <Alert version={plan} onChanged={load} />
 
       <div className="bento">
         <div className="stack">
@@ -110,6 +113,7 @@ export function TodayPage() {
           <PickTopic onAdded={load} />
         </div>
         <div className="stack">
+          <Needs version={plan} />
           {plan?.timetable && <Replan onDone={load} onError={setErr} />}
           <CustomPlan onAdded={load} />
           <WebSwitch />
